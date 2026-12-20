@@ -9,10 +9,14 @@ struct MenuState: Equatable {
     var detail = "Enable closed-lid mode."
     var pending = false
 
-    static func read(installed: Bool, enabled: Bool, login: Bool, status: String, age: TimeInterval) -> Self {
+    static func read(installed: Bool, enabled: Bool, login: Bool, status: String, sleepDisabled: @autoclosure () -> Bool? = nil, age: TimeInterval) -> Self {
         var result = Self(installed: installed, enabled: enabled && installed, login: login)
         guard installed else { return result }
-        let fields = status.split(whereSeparator: { $0.isWhitespace })
+        var fields = status.split(whereSeparator: { $0.isWhitespace })
+        if fields.count == 2 && abs(age) <= 12 {
+            if fields[1] == "acquire" && sleepDisabled() == true { fields[1] = "active" }
+            if fields[1] == "release" && sleepDisabled() == false { fields[1] = "idle" }
+        }
         switch (fields.first, fields.last) {
         case _ where abs(age) > 12:
             result.title = "Helper unavailable"

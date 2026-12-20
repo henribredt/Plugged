@@ -71,3 +71,15 @@ check 'AC active Yes yes 8'
 printf 0 > enabled
 check 'AC idle No no 9'
 echo "$n simulated power checks passed"
+
+# Use the same interpreter as the launch daemon for the timed FIFO read.
+mkfifo -m 600 wake
+/bin/bash -c '
+  . ./functions
+  exec 3<>wake
+  listening=1
+  printf x >&3
+  wait_for_change
+  [ "$signal" = x ]
+'
+echo "Helper notification passed"

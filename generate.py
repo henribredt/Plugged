@@ -6,7 +6,7 @@ from pathlib import Path
 
 helper = {
     "Label": "local.plugged.power",
-    "ProgramArguments": ["/bin/sh", "-c", Path(sys.argv[1]).read_text()],
+    "ProgramArguments": ["/bin/bash", "-c", Path(sys.argv[1]).read_text()],
     "KeepAlive": True,
     "RunAtLoad": True,
     "ThrottleInterval": 5,

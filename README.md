@@ -12,7 +12,7 @@ It’s also handy for a home development server, a long Xcode build, or a media 
 
 ## What you’ll see
 
-Click Plugged in the menu bar and choose **Stay Awake When Plugged In** to toggle the setting. A checkmark means the rule is enabled. Both checkmarks update immediately and the menu stays open. While the helper applies the change, **Stay Awake When Plugged In** dims and spinners appear beside it and in the menu bar. **Open at Login** stays available. The helper checks every three seconds. Once it confirms the change, the bolt returns and the MacBook glow fades in or out. **Turning off Stay Awake with the lid closed can disconnect your remote session.** The MacBook in the menu lights up and the menu bar bolt fills in when the helper confirms that sleep is disabled on AC power. An outlined bolt means Plugged hasn’t confirmed an active override. Hover over the bolt for details. The display can turn off and the screen can lock independently.
+Click Plugged in the menu bar and choose **Stay Awake When Plugged In** to toggle the setting. A checkmark means the rule is enabled. Both checkmarks update immediately and the menu stays open. While the helper applies the change, **Stay Awake When Plugged In** dims and spinners appear beside it and in the menu bar. **Open at Login** stays available. The menu signals the helper immediately after a click. It also checks power every three seconds. Once it confirms the change, the bolt returns and the MacBook glow fades in or out. **Turning off Stay Awake with the lid closed can disconnect your remote session.** The MacBook in the menu lights up and the menu bar bolt fills in when the helper confirms that sleep is disabled on AC power. An outlined bolt means Plugged hasn’t confirmed an active override. Hover over the bolt for details. The display can turn off and the screen can lock independently.
 
 | Menu item | Effect |
 | --- | --- |
@@ -42,11 +42,11 @@ The app is in `build/Build/Products/Release/`. The tests use simulated power rea
 
 ## Why administrator access?
 
-A [small shell script](helper.sh) runs as root under launchd and checks power every three seconds. It uses `pmset -a disablesleep 1` on AC and `pmset -a disablesleep 0` to release its override. The menu app itself runs as your user. Review the [helper notes](HELPER.md) for file locations, failure handling and limitations.
+A [small shell script](helper.sh) runs as root under launchd. It waits for a one-byte notification from the menu, with a three-second timeout to catch charger changes and missed notifications. It uses `pmset -a disablesleep 1` on AC and `pmset -a disablesleep 0` to release its override. The menu app itself runs as your user. Review the [helper notes](HELPER.md) for file locations, failure handling and limitations.
 
 ## Update, remove or recover
 
-For a menu-only update, choose **Quit Menu Only**, replace Plugged in Applications and reopen it. The existing background helper stays active.
+For a menu-only update, choose **Quit Menu Only**, replace Plugged in Applications and reopen it. The existing background helper stays active. Older helpers still poll every three seconds. The updated menu verifies their changes directly with macOS to avoid waiting for a second poll. Immediate notifications require the updated helper.
 
 To remove or replace the helper, **open the lid first.** Restoring sleep can disconnect your remote session. Choose **Uninstall Power Helper** before replacing the app or moving it to the Trash. Deleting the app alone leaves the helper running. For an update, launch the new copy and install its bundled helper.
 

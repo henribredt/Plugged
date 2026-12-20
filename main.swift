@@ -1,4 +1,5 @@
 import Cocoa
+import IOKit
 
 let folder = "/Library/Application Support/Plugged"
 let daemon = "/Library/LaunchDaemons/local.plugged.power.plist"
@@ -197,12 +198,35 @@ class MenuApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
         layer.add(pulse, forKey: "pulse")
     }
 
+    // Older helpers report the command they ran, then confirm it on the next poll.
+    // Read the same property directly during that interval.
+    private func sleepDisabled() -> Bool? {
+        let root = IOServiceGetMatchingService(kIOMainPortDefault, IOServiceMatching("IOPMrootDomain"))
+        guard root != 0 else { return nil }
+        defer { IOObjectRelease(root) }
+        return IORegistryEntryCreateCFProperty(root, "SleepDisabled" as CFString, kCFAllocatorDefault, 0)?
+            .takeRetainedValue() as? Bool
+    }
+
+    private func notifyHelper() {
+        // Never block the menu or rely on delivery. The helper also polls on timeout.
+        let fd = open(folder + "/wake", O_WRONLY | O_NONBLOCK | O_NOFOLLOW | O_CLOEXEC)
+        guard fd >= 0 else { return }
+        defer { close(fd) }
+        var info = stat()
+        guard fstat(fd, &info) == 0, (info.st_mode & S_IFMT) == S_IFIFO,
+              fcntl(fd, F_SETNOSIGPIPE, 1) == 0 else { return }
+        var byte: UInt8 = 1
+        _ = write(fd, &byte, 1)
+    }
+
     func refresh() {
         let path = folder + "/status"
         let stamp = (try? manager.attributesOfItem(atPath: path)[.modificationDate] as? Date) ?? .distantPast
+        let status = (try? String(contentsOfFile: path, encoding: .utf8)) ?? ""
         let state = MenuState.read(installed: installed, enabled: enabled,
                                    login: manager.fileExists(atPath: login),
-                                   status: (try? String(contentsOfFile: path, encoding: .utf8)) ?? "",
+                                   status: status, sleepDisabled: sleepDisabled(),
                                    age: -stamp.timeIntervalSinceNow)
         updatePolling(fast: menuOpen || state.pending)
         updateGlow(active: state.active)
@@ -262,12 +286,13 @@ class MenuApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
         [ ! -e \(daemon) ] && [ ! -L \(daemon) ] || exit 1
         mkdir -m 755 '\(folder)'
         cd '\(folder)'
-        trap 'rm -f enabled job.plist; rmdir "$PWD"' EXIT
+        trap 'rm -f enabled wake job.plist; rmdir "$PWD"' EXIT
         echo '\(payload)' | base64 -D > job.plist
         plutil -lint job.plist
         printf 1 > enabled
         chmod 600 enabled
-        chown \(getuid()) enabled
+        mkfifo -m 600 wake
+        chown \(getuid()) enabled wake
         ln job.plist \(daemon)
         rm job.plist
         if ! launchctl bootstrap system \(daemon); then
@@ -282,7 +307,10 @@ class MenuApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc func change() {
         guard toggle.isEnabled else { return }
         guard installed else { menu.cancelTracking(); install(); return }
-        do { try (enabled ? "0":"1").write(toFile:flag,atomically:false,encoding:.utf8) }
+        do {
+            try (enabled ? "0" : "1").write(toFile: flag, atomically: false, encoding: .utf8)
+            notifyHelper()
+        }
         catch { _ = alert("Couldn’t change sleep mode",error.localizedDescription) }
         refresh()
     }
@@ -311,7 +339,7 @@ class MenuApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
             pmset -a disablesleep 0
             ioreg -r -n IOPMrootDomain -d1 | grep -q '"SleepDisabled" = No'
         fi
-        rm -f owned enabled status status.new \(daemon)
+        rm -f owned enabled wake status status.new \(daemon)
         cd /
         rmdir '\(folder)'
         """) {

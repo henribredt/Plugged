@@ -59,11 +59,25 @@ step() {
   printf '%s %s\n' "$supply" "$action" > status.new && mv -f status.new status
 }
 
+wait_for_change() {
+  # Only the notification matters. Read the actual preference in step().
+  if [ "$listening" = 1 ]; then
+    IFS= read -r -t 3 -n 1 signal <&3 || :
+  else
+    sleep 3
+  fi
+}
+
 # Service entry point
 dir='/Library/Application Support/Plugged'
 [ ! -L "$dir" ] && cd "$dir" && [ "$(stat -f '%u:%Lp' .)" = 0:755 ] || exit 1
 trap 'restore; exit 0' TERM INT
+listening=0
+if [ -p wake ] && [ ! -L wake ]; then
+  exec 3<>wake
+  listening=1
+fi
 while :; do
   step
-  sleep 3
+  wait_for_change
 done

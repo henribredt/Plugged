@@ -11,8 +11,11 @@ The [menu app](main.swift) requests macOS authorization for installation and rem
 | `/Library/LaunchDaemons/local.plugged.power.plist` | System job containing the script. It runs independently of the menu and restarts under launchd. |
 | `/Library/Application Support/Plugged/` | Root-owned directory with mode 0755. The helper checks its owner and permissions before starting. |
 | `enabled` in that directory | Mode 0600, owned by the installing user. The helper reads at most two bytes. Only the single byte `1` enables the rule. |
+| `wake` in that directory | Mode 0600 named pipe owned by the installing user. A byte wakes the helper to reread the setting. The byte carries no command or setting. |
 | `owned` and `status` in that directory | Root-managed recovery marker and latest power state. Neither contains a password, account name or activity history. |
 | `~/Library/LaunchAgents/local.plugged.menu.plist` | Optional per-user login item containing the local app path. |
+
+The helper uses macOS’s /bin/bash for a timed read. It checks power on notification or after three seconds, including when the menu is closed. Older installations without the pipe continue polling.
 
 The helper uses a fixed system search path and fixed commands. It never executes the contents of the user’s toggle file. Other programs running as that user can also change the toggle. This is a machine-wide rule intended for a single-user Mac.
 
