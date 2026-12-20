@@ -41,7 +41,7 @@ class MenuApp: NSObject, NSApplicationDelegate {
         var symbol = "powerplug"
         let message: String
         if !installed { message = "Power helper required" }
-        else if stamp.timeIntervalSinceNow < -12 { message = "Waiting for power helper…" }
+        else if abs(stamp.timeIntervalSinceNow) > 12 { message = "Waiting for power helper…" }
         else if state == "active" { message = "Awake on power · Lid can close"; symbol = "bolt.fill" }
         else if state == "external" { message = "Another setting prevents sleep" }
         else if state == "error" || state == "unknown" { message = "Couldn’t verify sleep setting"; symbol = "exclamationmark.triangle" }
@@ -69,7 +69,11 @@ class MenuApp: NSObject, NSApplicationDelegate {
     func admin(_ script:String) -> Bool {
         let escaped = script.replacingOccurrences(of:"\\",with:"\\\\").replacingOccurrences(of:"\"",with:"\\\"").replacingOccurrences(of:"\n",with:"\\n")
         var error: NSDictionary?
-        NSAppleScript(source:"do shell script \"\(escaped)\" with administrator privileges")?.executeAndReturnError(&error)
+        guard let command = NSAppleScript(source:"do shell script \"\(escaped)\" with administrator privileges") else {
+            _ = alert("Couldn’t prepare administrator command", "No changes were made.")
+            return false
+        }
+        command.executeAndReturnError(&error)
         if let error {
             if error[NSAppleScript.errorNumber] as? Int != -128 { _ = alert("Power helper setup failed",error[NSAppleScript.errorMessage] as? String ?? "Check administrator access.") }
             return false
@@ -77,18 +81,29 @@ class MenuApp: NSObject, NSApplicationDelegate {
         return true
     }
     func install() {
+        guard alert("Install Plugged’s power helper?",
+                    "A background service will run as root and use the undocumented pmset disablesleep setting while plugged in. It stays active after you quit the menu. If it stops unexpectedly, sleep may stay disabled on battery. Setup also enables Open at Login.",
+                    "Install") else { return }
         let script = """
         set -eu
         export PATH=/usr/bin:/bin:/usr/sbin:/sbin
         umask 022
+        [ ! -e \(daemon) ] && [ ! -L \(daemon) ] || exit 1
         mkdir -m 755 '\(folder)'
         cd '\(folder)'
+        trap 'rm -f enabled job.plist; rmdir "$PWD"' EXIT
+        echo '\(payload)' | base64 -D > job.plist
+        plutil -lint job.plist
         printf 1 > enabled
         chmod 600 enabled
         chown \(getuid()) enabled
-        echo '\(payload)' | base64 -D > \(daemon)
-        plutil -lint \(daemon)
-        launchctl bootstrap system \(daemon)
+        ln job.plist \(daemon)
+        rm job.plist
+        if ! launchctl bootstrap system \(daemon); then
+            rm -f \(daemon)
+            exit 1
+        fi
+        trap - EXIT
         """
         if admin(script) && !manager.fileExists(atPath:login) { loginToggle() }
         refresh()
@@ -114,10 +129,16 @@ class MenuApp: NSObject, NSApplicationDelegate {
     @objc func uninstall() {
         guard alert("Remove Plugged’s power helper?", "Normal sleep resumes. This may disconnect remote access if the lid is closed.", "Remove") else { return }
         if admin("""
-        set -e
+        set -eu
+        export PATH=/usr/bin:/bin:/usr/sbin:/sbin
+        [ ! -L '\(folder)' ] || exit 1
         cd '\(folder)'
+        [ "$(stat -f '%u:%Lp' .)" = 0:755 ] || exit 1
         if launchctl print system/local.plugged.power >/dev/null 2>&1; then launchctl bootout system/local.plugged.power; fi
-        if [ -f owned ]; then /usr/bin/pmset -a disablesleep 0; fi
+        if [ -f owned ]; then
+            pmset -a disablesleep 0
+            ioreg -r -n IOPMrootDomain -d1 | grep -q '"SleepDisabled" = No'
+        fi
         rm -f owned enabled status status.new \(daemon)
         cd /
         rmdir '\(folder)'

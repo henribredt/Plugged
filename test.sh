@@ -1,16 +1,73 @@
 #!/bin/sh
+# Exercise the real control loop in a scratch directory with fake power tools.
 set -eu
 cd "$(dirname "$0")"
-eval "$(sed -n '/^power()/,/^restore()/p' helper.sh | sed '$d')"
-[ "$(power "Now drawing from 'AC Power'")" = AC ]
-[ "$(power "Now drawing from 'Battery Power'")" = battery ]
-[ "$(power '')" = battery ]
-[ "$(decision 1 AC No 0)" = acquire ]
-[ "$(decision 1 AC Yes 1)" = active ]
-[ "$(decision 1 AC Yes 0)" = external ]
-[ "$(decision 1 battery Yes 1)" = release ]
-[ "$(decision 1 battery Yes 0)" = idle ]
-[ "$(decision 0 AC Yes 1)" = release ]
-[ "$(decision 0 AC No 0)" = idle ]
-[ "$(decision 1 AC '' 0)" = unknown ]
-echo '11 power checks passed'
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+sed '/^# Service entry point/,$d' helper.sh > "$tmp/functions"
+cd "$tmp"
+. ./functions
+source_name='AC Power'
+mode=normal
+state=No
+writes=0
+sleep_state() { echo "$state"; }
+pmset() {
+  if [ "$1" = -g ]; then echo "Now drawing from '$source_name'"; return; fi
+  writes=$((writes+1))
+  case "$mode" in
+    fail) return 1 ;;
+    noop) return 0 ;;
+  esac
+  case "$*" in
+    '-a disablesleep 1') state=Yes ;;
+    '-a disablesleep 0') state=No ;;
+    *) exit 2 ;;
+  esac
+}
+n=0
+check() {
+  n=$((n+1))
+  step
+  marker=no
+  if [ -f owned ]; then marker=yes; fi
+  result="$(cat status) $state $marker $writes"
+  if [ "$result" != "$1" ]; then echo "Check $n expected $1, got $result"; exit 1; fi
+}
+printf 1 > enabled
+check 'AC active Yes yes 1'
+check 'AC active Yes yes 1'
+source_name='Battery Power'
+mode=fail
+check 'battery error Yes yes 2'
+mode=noop
+check 'battery error Yes yes 3'
+mode=normal
+check 'battery idle No no 4'
+source_name='AC Power'
+state=Yes
+check 'AC external Yes no 4'
+printf 0 > enabled
+check 'AC external Yes no 4'
+state=No
+check 'AC idle No no 4'
+printf 1 > enabled
+mode=noop
+check 'AC error No no 5'
+mode=normal
+check 'AC active Yes yes 6'
+source_name=''
+check 'unknown unknown No no 7'
+source_name='AC Power'
+printf '1\n' > enabled
+check 'AC unknown No no 7'
+rm enabled
+check 'AC unknown No no 7'
+printf 1 > enabled
+state=unreadable
+check 'AC unknown unreadable no 7'
+state=No
+check 'AC active Yes yes 8'
+printf 0 > enabled
+check 'AC idle No no 9'
+echo "$n simulated power checks passed"

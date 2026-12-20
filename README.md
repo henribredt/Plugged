@@ -1,34 +1,68 @@
 # Plugged
 
-The installed copy is in Applications. Look for a plug or lightning bolt in the menu bar. Choose Install Power Helper if setup was cancelled. Approve the local macOS administrator prompt.
+Keep a MacBook awake with the lid closed while it’s plugged in. Unplug it and Plugged restores normal sleep behavior.
 
-The lightning bolt means the helper saw AC power and verified the system sleep override. The helper checks every three seconds. Display sleep and screen locking remain independent. Keep the computer ventilated. Check that normal sleep has returned before putting it in a bag.
+I built Plugged to use a spare MacBook as a remote Codex machine. Everything worked over Screen Sharing until I closed the session. With the lid down, the Mac went to sleep and Codex went offline. I wanted to close the window and let the work continue, without leaving a monitor attached.
 
-The checkbox controls the system-wide sleep override. Open at Login controls only the menu app. Quitting the menu leaves the helper running. After reboot, FileVault and apps like Codex may still require an interactive login.
+It’s also handy for a home development server, a long Xcode build, or a media library you want to reach from another device. You still need to set up remote access separately. Plugged doesn’t open network ports, sign you in, or restart your apps after a reboot.
 
-## Removal and recovery
+> **Install and use at your own risk.** It works on my machine. I tested the original version on an Apple silicon MacBook running macOS 27.3 with the lid closed and Screen Sharing disconnected. The revised 1.1 helper has passed simulated tests. I haven’t repeated that hardware test with 1.1.
+>
+> Plugged uses `pmset disablesleep`, a **system-wide setting undocumented in the macOS 27.3 manual page**. It can change or stop working after an update. If the helper stops unexpectedly, sleep can stay disabled even on battery. Keep the Mac ventilated and confirm sleep is restored before putting it in a bag.
 
-Open the lid first. Choose Uninstall Power Helper from the menu, approve the prompt, then move the app to Trash. Removing only the app leaves the helper installed.
+## What you’ll see
 
-The helper uses the undocumented pmset disablesleep setting. If the helper stops working while the override is active, it can remain set on battery. With the lid open, remove the helper using the menu and check the setting with the following command.
+<img src="menu-preview.png" width="360" alt="Illustration of the Plugged menu with Awake on power, Stay Awake When Plugged In and Open at Login enabled">
 
-    ioreg -r -n IOPMrootDomain -d1 | grep SleepDisabled
+The lightning bolt means Plugged verified the sleep override on AC power. Give it a few seconds after connecting or disconnecting power. The display can turn off and the screen can lock independently.
 
-If Plugged left SleepDisabled set to Yes after the helper was stopped, restore normal sleep with the following command.
+| Menu item | Effect |
+| --- | --- |
+| Stay Awake When Plugged In | Enables the automatic rule. Uncheck it to release Plugged’s override. |
+| Open at Login | Starts the menu app when you sign in. |
+| Quit Menu Only | Hides the menu. The background helper keeps running. |
+| Uninstall Power Helper | Stops the helper, releases its override and removes the login item. |
 
-    sudo pmset -a disablesleep 0
+## Build and install
 
-## Build and test
+You’ll need Xcode, Python 3 and an administrator account. The project targets macOS 13 or later and uses local signing. It has no third-party dependencies.
 
-Open `Plugged.xcodeproj` in Xcode, select the Plugged scheme and My Mac, then choose Product → Build. Xcode runs `generate.py` with the system Python 3 to embed `helper.sh` as a launchd property list. The app uses local signing and requires no third-party packages.
+1. Download the [source](https://github.com/henribredt/Plugged/archive/refs/heads/main.zip) or clone this repository. Open `Plugged.xcodeproj` and select **Plugged → My Mac**.
+2. Choose **Product → Build**. Find `Plugged.app` under **Products**, reveal it in Finder and copy it to **Applications** before launching. The login item remembers that location.
+3. Open Plugged. Review the helper prompt and approve the macOS administrator dialog if you want to proceed. Setup enables both the power rule and Open at Login.
+4. With the charger connected, wait for **Awake on power**. Test from another device while you’re still near the Mac. Close the lid, disconnect Screen Sharing, wait a minute and reconnect.
+5. Open the lid and unplug the charger. Check for **On battery · Normal sleep rules** before relying on it away from home.
 
-For a command-line release build with Xcode selected, run these commands from the repository root.
+For a command-line build, run these from the repository root with Xcode selected.
 
 ```sh
 sh test.sh
-xcodebuild -project Plugged.xcodeproj -scheme Plugged -configuration Release -destination 'platform=macOS' -derivedDataPath build build
+xcodebuild -project Plugged.xcodeproj -scheme Plugged -configuration Release \
+  -destination 'platform=macOS' -derivedDataPath build build
 ```
 
-The tests simulate power and sleep states without touching system settings. The built app is at `build/Build/Products/Release/Plugged.app`. Copy it to Applications before launching so the login item points at a stable path.
+The app is in `build/Build/Products/Release/`. The tests use simulated power readings and never change the Mac’s sleep settings.
 
-The helper runs from `/Library/LaunchDaemons/local.plugged.power.plist` and stores state under `/Library/Application Support/Plugged`. Rebuilding the app leaves an existing helper in place. To update the helper, open the lid, uninstall the old helper via the menu, then launch the new app.
+## Why administrator access?
+
+A [small shell script](helper.sh) runs as root under launchd and checks power every three seconds. It uses `pmset -a disablesleep 1` on AC and `pmset -a disablesleep 0` to release its override. The menu app itself runs as your user. Review the [helper notes](HELPER.md) for file locations, failure handling and limitations.
+
+## Update, remove or recover
+
+**Open the lid first.** Restoring sleep can disconnect your remote session. Choose **Uninstall Power Helper** before replacing the app or moving it to the Trash. Deleting the app alone leaves the helper running. For an update, launch the new copy and install its bundled helper.
+
+If the Mac still won’t sleep, check the system setting in Terminal.
+
+```sh
+ioreg -r -n IOPMrootDomain -d1 | grep SleepDisabled
+```
+
+If it says `Yes`, first stop Plugged’s helper and check for other sleep utilities. If Plugged left the override on, run the following command and check for `No` again.
+
+```sh
+sudo pmset -a disablesleep 0
+```
+
+## License
+
+[MIT](LICENSE)
