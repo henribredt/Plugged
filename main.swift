@@ -47,8 +47,14 @@ final class SettingButton: NSButton {
     }
 }
 
+// Keep the full row clickable while the helper applies a change.
+final class PowerProgress: NSProgressIndicator {
+    override func hitTest(_ point: NSPoint) -> NSView? { nil }
+}
+
 class MenuApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
     let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+    private let progress = PowerProgress(frame: NSRect(x: 0, y: 4, width: 16, height: 16))
     private let glow = NSImageView()
     private var menuOpen = false
     private var lastState: MenuState?
@@ -79,6 +85,14 @@ class MenuApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(artwork)
         let powerRow = NSMenuItem()
         powerRow.title = toggle.title
+        progress.style = .spinning
+        progress.controlSize = .small
+        progress.isIndeterminate = true
+        progress.isHidden = true
+        progress.autoresizingMask = [.minXMargin]
+        progress.setFrameOrigin(NSPoint(x: toggle.bounds.width - 26, y: 4))
+        progress.setAccessibilityElement(false)
+        toggle.addSubview(progress)
         powerRow.view = toggle
         menu.addItem(powerRow)
         let loginRow = NSMenuItem()
@@ -116,6 +130,8 @@ class MenuApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menuTimer?.invalidate()
         menuTimer = nil
         menuOpen = false
+        progress.stopAnimation(nil)
+        progress.isHidden = true
         glow.layer?.removeAnimation(forKey: "pulse")
     }
 
@@ -145,6 +161,12 @@ class MenuApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
                                    status: (try? String(contentsOfFile: path, encoding: .utf8)) ?? "",
                                    age: -stamp.timeIntervalSinceNow)
         updateGlow(active: state.active)
+        let showProgress = menuOpen && state.pending
+        if progress.isHidden == showProgress {
+            progress.isHidden = !showProgress
+            if showProgress { progress.startAnimation(nil) }
+            else { progress.stopAnimation(nil) }
+        }
         if (toggle.state == .on) != state.enabled { toggle.state = state.enabled ? .on : .off }
         if (startup.state == .on) != state.login { startup.state = state.login ? .on : .off }
         if lastState != state || item.button?.image == nil {
@@ -154,7 +176,7 @@ class MenuApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
             lastState = state
             toggle.title = state.installed ? "Stay Awake When Plugged In" : "Install Power Helper…"
             toggle.setAccessibilityLabel(toggle.title)
-            if state.pending { toggle.title = state.title }
+            toggle.setAccessibilityHelp(state.title + " — " + state.detail)
             toggle.toolTip = state.title + " — " + state.detail
             remove.isHidden = !state.installed
             item.button?.toolTip = "Plugged — " + state.title

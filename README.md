@@ -12,7 +12,7 @@ It’s also handy for a home development server, a long Xcode build, or a media 
 
 ## What you’ll see
 
-Click Plugged in the menu bar and choose **Stay Awake When Plugged In** to toggle the setting. A checkmark means the rule is enabled. Both checkmarks update immediately and the menu stays open. While the helper applies a change, the power row shows **Turning on…** or **Turning off…**. **Turning off Stay Awake with the lid closed can disconnect your remote session.** The MacBook in the menu lights up and the menu bar bolt fills in when the helper confirms that sleep is disabled on AC power. An outlined bolt means Plugged hasn’t confirmed an active override. Hover over the bolt for details. The display can turn off and the screen can lock independently.
+Click Plugged in the menu bar and choose **Stay Awake When Plugged In** to toggle the setting. A checkmark means the rule is enabled. Both checkmarks update immediately and the menu stays open. A spinner beside **Stay Awake When Plugged In** shows that the helper is applying the change. It checks every three seconds. **Turning off Stay Awake with the lid closed can disconnect your remote session.** The MacBook in the menu lights up and the menu bar bolt fills in when the helper confirms that sleep is disabled on AC power. An outlined bolt means Plugged hasn’t confirmed an active override. Hover over the bolt for details. The display can turn off and the screen can lock independently.
 
 | Menu item | Effect |
 | --- | --- |
