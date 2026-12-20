@@ -17,10 +17,12 @@ struct MenuState: Equatable {
         case _ where abs(age) > 12:
             result.title = "Helper unavailable"
             result.detail = "Sleep status unconfirmed."
-        case ("AC", "active") where enabled && fields.count == 2:
-            result.title = "Keep Awake is on"
-            result.detail = "Stays awake with the lid closed."
+        case ("AC", "active") where fields.count == 2:
+            // Keep the last confirmed glow while the helper releases its override.
             result.active = true
+            result.pending = !enabled
+            result.title = enabled ? "Keep Awake is on" : "Turning off…"
+            result.detail = enabled ? "Stays awake with the lid closed." : "Checking sleep settings."
         case (_, "external"):
             result.title = "Sleep disabled"
             result.detail = "Another setting is active."

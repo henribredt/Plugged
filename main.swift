@@ -32,12 +32,12 @@ final class SettingButton: NSButton {
     }
 
     override func draw(_ dirtyRect: NSRect) {
-        let selected = hovered || isHighlighted || enclosingMenuItem?.isHighlighted == true
+        let selected = isEnabled && (hovered || isHighlighted || enclosingMenuItem?.isHighlighted == true)
         if selected {
             NSColor.selectedContentBackgroundColor.setFill()
             NSBezierPath(roundedRect: bounds.insetBy(dx: 2, dy: 0), xRadius: 8, yRadius: 8).fill()
         }
-        let color = selected ? NSColor.selectedMenuItemTextColor : NSColor.labelColor
+        let color = !isEnabled ? NSColor.disabledControlTextColor : selected ? NSColor.selectedMenuItemTextColor : NSColor.labelColor
         let attrs: [NSAttributedString.Key: Any] = [.font: font!, .foregroundColor: color]
         let y = round((bounds.height - title.size(withAttributes: attrs).height) / 2)
         title.draw(at: NSPoint(x: 28, y: y), withAttributes: attrs)
@@ -47,14 +47,30 @@ final class SettingButton: NSButton {
     }
 }
 
-// Keep the full row clickable while the helper applies a change.
+// Let clicks pass through to the status button, even while the menu is closed.
 final class PowerProgress: NSProgressIndicator {
+    convenience init() {
+        self.init(frame: NSRect(x: 0, y: 0, width: 16, height: 16))
+        style = .spinning
+        controlSize = .small
+        isIndeterminate = true
+        isHidden = true
+        setAccessibilityElement(false)
+    }
+
+    func show(_ visible: Bool) {
+        guard isHidden == visible else { return }
+        isHidden = !visible
+        if visible { startAnimation(nil) } else { stopAnimation(nil) }
+    }
+
     override func hitTest(_ point: NSPoint) -> NSView? { nil }
 }
 
 class MenuApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
     let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-    private let progress = PowerProgress(frame: NSRect(x: 0, y: 4, width: 16, height: 16))
+    private let progress = PowerProgress()
+    private let barProgress = PowerProgress()
     private let glow = NSImageView()
     private var menuOpen = false
     private var lastState: MenuState?
@@ -85,13 +101,18 @@ class MenuApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(artwork)
         let powerRow = NSMenuItem()
         powerRow.title = toggle.title
-        progress.style = .spinning
-        progress.controlSize = .small
-        progress.isIndeterminate = true
-        progress.isHidden = true
+        if let button = item.button {
+            button.addSubview(barProgress)
+            barProgress.translatesAutoresizingMaskIntoConstraints = false
+            NSLayoutConstraint.activate([
+                barProgress.centerXAnchor.constraint(equalTo: button.centerXAnchor),
+                barProgress.centerYAnchor.constraint(equalTo: button.centerYAnchor),
+                barProgress.widthAnchor.constraint(equalToConstant: 16),
+                barProgress.heightAnchor.constraint(equalToConstant: 16)
+            ])
+        }
         progress.autoresizingMask = [.minXMargin]
         progress.setFrameOrigin(NSPoint(x: toggle.bounds.width - 26, y: 4))
-        progress.setAccessibilityElement(false)
         toggle.addSubview(progress)
         powerRow.view = toggle
         menu.addItem(powerRow)
@@ -119,33 +140,56 @@ class MenuApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
     func menuWillOpen(_ menu: NSMenu) {
         menuOpen = true
         refresh()
-        let timer = Timer(timeInterval: 0.25, repeats: true) { [weak self] _ in self?.refresh() }
-        RunLoop.main.add(timer, forMode: .eventTracking)
-        menuTimer = timer
     }
 
     private var menuTimer: Timer?
 
+    private func updatePolling(fast: Bool) {
+        if fast && menuTimer == nil {
+            let timer = Timer(timeInterval: 0.25, repeats: true) { [weak self] _ in self?.refresh() }
+            RunLoop.main.add(timer, forMode: .common)
+            menuTimer = timer
+        } else if !fast {
+            menuTimer?.invalidate()
+            menuTimer = nil
+        }
+    }
+
     func menuDidClose(_ menu: NSMenu) {
-        menuTimer?.invalidate()
-        menuTimer = nil
+        updatePolling(fast: lastState?.pending == true)
         menuOpen = false
-        progress.stopAnimation(nil)
-        progress.isHidden = true
+        progress.show(false)
         glow.layer?.removeAnimation(forKey: "pulse")
+        glow.layer?.removeAnimation(forKey: "fade")
     }
 
     private func updateGlow(active: Bool) {
-        glow.isHidden = !active
         guard let layer = glow.layer else { return }
-        guard active && menuOpen && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion else {
+        let animate = menuOpen && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+        let target: CGFloat = active ? 1 : 0
+        let changed = glow.alphaValue != target
+        let current = layer.presentation()?.opacity ?? layer.opacity
+        glow.alphaValue = target
+        guard animate else {
+            layer.removeAnimation(forKey: "fade")
             layer.removeAnimation(forKey: "pulse")
             return
         }
-        guard layer.animation(forKey: "pulse") == nil else { return }
+        let duration = 0.48
+        if changed {
+            layer.removeAnimation(forKey: "pulse")
+            let fade = CABasicAnimation(keyPath: "opacity")
+            fade.fromValue = current
+            fade.toValue = target
+            fade.duration = duration
+            fade.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
+            layer.add(fade, forKey: "fade")
+        }
+        guard active && layer.animation(forKey: "pulse") == nil else { return }
         let pulse = CABasicAnimation(keyPath: "opacity")
         pulse.fromValue = 1
-        pulse.toValue = 0.72
+        pulse.toValue = 0.82
+        if changed { pulse.beginTime = layer.convertTime(CACurrentMediaTime(), from: nil) + duration }
         pulse.duration = 2.5
         pulse.autoreverses = true
         pulse.repeatCount = .infinity
@@ -160,19 +204,20 @@ class MenuApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
                                    login: manager.fileExists(atPath: login),
                                    status: (try? String(contentsOfFile: path, encoding: .utf8)) ?? "",
                                    age: -stamp.timeIntervalSinceNow)
+        updatePolling(fast: menuOpen || state.pending)
         updateGlow(active: state.active)
-        let showProgress = menuOpen && state.pending
-        if progress.isHidden == showProgress {
-            progress.isHidden = !showProgress
-            if showProgress { progress.startAnimation(nil) }
-            else { progress.stopAnimation(nil) }
-        }
+        progress.show(menuOpen && state.pending)
+        barProgress.show(state.pending)
         if (toggle.state == .on) != state.enabled { toggle.state = state.enabled ? .on : .off }
         if (startup.state == .on) != state.login { startup.state = state.login ? .on : .off }
-        if lastState != state || item.button?.image == nil {
-            if lastState?.active != state.active || item.button?.image == nil {
+        if lastState != state {
+            toggle.isEnabled = !state.pending
+            startup.isEnabled = !state.pending
+            if !state.pending && (lastState?.active != state.active || item.button?.image == nil) {
                 item.button?.image = NSImage(systemSymbolName: state.active ? "bolt.fill" : "bolt", accessibilityDescription: "Plugged")
             }
+            item.button?.imagePosition = state.pending ? .noImage : .imageOnly
+            item.button?.setAccessibilityLabel("Plugged — " + state.title)
             lastState = state
             toggle.title = state.installed ? "Stay Awake When Plugged In" : "Install Power Helper…"
             toggle.setAccessibilityLabel(toggle.title)
@@ -236,6 +281,7 @@ class MenuApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
         refresh()
     }
     @objc func change() {
+        guard toggle.isEnabled else { return }
         guard installed else { menu.cancelTracking(); install(); return }
         do { try (enabled ? "0":"1").write(toFile:flag,atomically:false,encoding:.utf8) }
         catch { _ = alert("Couldn’t change sleep mode",error.localizedDescription) }
