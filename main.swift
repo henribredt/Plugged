@@ -13,7 +13,7 @@ class MenuApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var lastState: MenuState?
     private let toggle = NSMenuItem(title: "", action: #selector(change), keyEquivalent: "")
     private let menu = NSMenu(title: "Plugged")
-    private let startup = NSMenuItem(title: "Open at Login", action: #selector(loginToggle), keyEquivalent: "")
+    private let startup = NSMenuItem(title: "Open at Login", action: #selector(changeLoginSetting), keyEquivalent: "")
     private let remove = NSMenuItem(title: "Uninstall Power Helper…", action: #selector(uninstall), keyEquivalent: "")
     var installed: Bool { manager.fileExists(atPath: daemon) }
     var enabled: Bool { (try? String(contentsOfFile: flag, encoding: .utf8)) == "1" }
@@ -155,12 +155,27 @@ class MenuApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
     @objc func change() {
         guard installed else { install(); return }
-        if enabled && !alert("Allow normal sleep?", "If the lid is closed, this Mac may sleep and disconnect remote access.", "Allow Sleep") { return }
         do { try (enabled ? "0":"1").write(toFile:flag,atomically:false,encoding:.utf8) }
         catch { _ = alert("Couldn’t change sleep mode",error.localizedDescription) }
         refresh()
+        restoreMenu()
     }
-    @objc func loginToggle() {
+
+    @objc private func changeLoginSetting() {
+        loginToggle()
+        restoreMenu()
+    }
+
+    // Standard menu items finish tracking on selection. Wait until AppKit
+    // returns to the main run loop before presenting the updated checkmarks.
+    private func restoreMenu() {
+        DispatchQueue.main.async { [weak self] in
+            guard let self, !self.menuOpen else { return }
+            self.item.button?.performClick(nil)
+        }
+    }
+
+    private func loginToggle() {
         do {
             if manager.fileExists(atPath:login) { try manager.removeItem(atPath:login) }
             else {
