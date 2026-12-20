@@ -57,11 +57,11 @@ private struct PowerStyle: ButtonStyle {
 
     @ViewBuilder private var surface: some View {
         let colors: [Color] = enabled
-            ? [Color(red: 0.32, green: 0.81, blue: 0.50), Color(red: 0.09, green: 0.64, blue: 0.34), Color(red: 0.04, green: 0.48, blue: 0.26)]
-            : [Color(white: 0.47), Color(white: 0.37), Color(white: 0.30)]
+            ? [.white, Color(white: 0.94), Color(white: 0.80)]
+            : [Color(white: 0.36), Color(white: 0.24), Color(white: 0.18)]
         let disc = Circle().fill(LinearGradient(colors: colors, startPoint: .topLeading, endPoint: .bottomTrailing))
         if #available(macOS 26, *) {
-            disc.glassEffect(.regular.tint(enabled ? .green.opacity(0.18) : .gray.opacity(0.15)).interactive(), in: Circle())
+            disc.glassEffect(.regular.tint(enabled ? .white.opacity(0.32) : .black.opacity(0.12)).interactive(), in: Circle())
         } else {
             disc.overlay(Circle().strokeBorder(LinearGradient(colors: [.white.opacity(0.8), .clear, .white.opacity(0.35)], startPoint: .top, endPoint: .bottom)))
         }
@@ -70,7 +70,7 @@ private struct PowerStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.system(size: 16, weight: .semibold))
-            .foregroundStyle(.white)
+            .foregroundStyle(enabled ? Color(white: 0.12) : .white)
             .frame(width: Self.diameter, height: Self.diameter)
             .background(surface)
             .shadow(color: .black.opacity(0.10), radius: 1, y: 1)
