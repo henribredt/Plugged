@@ -10,6 +10,15 @@ struct MenuState: Equatable {
     var pending = false
     var onBattery = false
 
+    var subtitle: String {
+        onBattery && title != "On battery" ? detail + " · On battery" : detail
+    }
+
+    private mutating func showPowerState() {
+        title = active ? "Keep Awake is on" : "Keep Awake is off"
+        detail = active ? "Awake with lid closed" : "Normal sleep enabled"
+    }
+
     static func read(installed: Bool, enabled: Bool, login: Bool, status: String, batterySupported: Bool = true, sleepDisabled: @autoclosure () -> Bool? = nil, age: TimeInterval) -> Self {
         var result = Self(installed: installed, enabled: enabled && installed, login: login)
         guard installed else { return result }
@@ -27,8 +36,7 @@ struct MenuState: Equatable {
             // Keep the last confirmed glow while the helper releases its override.
             result.active = true
             result.pending = !enabled
-            result.title = enabled ? "Keep Awake is on" : "Turning off…"
-            result.detail = enabled ? "Awake with lid closed" : "Checking sleep settings."
+            result.showPowerState()
         case (_, "external"):
             result.title = "Sleep disabled"
             result.detail = "Another setting is active."
@@ -36,14 +44,12 @@ struct MenuState: Equatable {
             result.title = "On battery"
             result.detail = "Update the power helper for battery support."
         case (_, "idle") where !enabled:
-            result.title = "Keep Awake is off"
-            result.detail = "Normal sleep enabled"
+            result.showPowerState()
         case (_, "idle"), (_, "active"), (_, "acquire"), (_, "release"):
             // Older helpers publish "release" for one poll before confirming idle.
             result.active = fields.last == "release"
             result.pending = true
-            result.title = enabled ? "Turning on…" : "Turning off…"
-            result.detail = "Checking sleep settings."
+            result.showPowerState()
         default:
             result.title = "Check power helper"
             result.detail = "Sleep status unconfirmed."
