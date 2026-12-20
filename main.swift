@@ -1,6 +1,5 @@
 import Cocoa
 import IOKit
-import IOKit.ps
 import SwiftUI
 
 let folder = "/Library/Application Support/Plugged"
@@ -207,8 +206,9 @@ class MenuApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         artwork.view = canvas
         menu.addItem(artwork)
-        batteryIcon.frame = NSRect(x: canvas.bounds.width - 34, y: canvas.bounds.height - 20,
-                                   width: 18, height: 14)
+        batteryIcon.frame = NSRect(x: canvas.bounds.width - 36, y: canvas.bounds.height - 23,
+                                   width: 22, height: 20)
+        batteryIcon.image = unpluggedIcon()
         batteryIcon.autoresizingMask = [.minXMargin, .minYMargin]
         batteryIcon.contentTintColor = .systemOrange
         batteryIcon.toolTip = "On battery"
@@ -248,27 +248,34 @@ class MenuApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
     }
 
-    private func updateBatteryIcon() {
-        var symbol = "battery.50percent"
-        if let snapshot = IOPSCopyPowerSourcesInfo()?.takeRetainedValue(),
-           let sources = IOPSCopyPowerSourcesList(snapshot)?.takeRetainedValue() as? [CFTypeRef] {
-            for source in sources {
-                guard let info = IOPSGetPowerSourceDescription(snapshot, source)?.takeUnretainedValue() as? [String: Any],
-                      info[kIOPSTypeKey] as? String == kIOPSInternalBatteryType,
-                      let charge = info[kIOPSCurrentCapacityKey] as? Int,
-                      let capacity = info[kIOPSMaxCapacityKey] as? Int, capacity > 0 else { continue }
-                let level = min(4, max(0, Int((4 * Double(charge) / Double(capacity)).rounded())))
-                symbol = "battery.\(level * 25)percent"
-                break
-            }
+    private func unpluggedIcon() -> NSImage? {
+        guard let plug = NSImage(systemSymbolName: "powerplug.fill", accessibilityDescription: nil)?
+            .withSymbolConfiguration(.init(pointSize: 15, weight: .medium)) else {
+            return NSImage(systemSymbolName: "cable.connector.slash", accessibilityDescription: "On battery")
         }
-        batteryIcon.image = NSImage(systemSymbolName: symbol, accessibilityDescription: "On battery")
+        let icon = NSImage(size: NSSize(width: 22, height: 20), flipped: false) { rect in
+            plug.draw(at: NSPoint(x: rect.midX - plug.size.width / 2, y: rect.midY - plug.size.height / 2),
+                      from: .zero, operation: .sourceOver, fraction: 1)
+            guard let context = NSGraphicsContext.current?.cgContext else { return false }
+            context.setLineCap(.round)
+            context.setStrokeColor(NSColor.black.cgColor)
+            let slash = [CGPoint(x: 3, y: 18), CGPoint(x: 19, y: 2)]
+            // Leave a transparent gutter so the slash stays legible on either menu material.
+            context.setBlendMode(.clear)
+            context.setLineWidth(3.5)
+            context.strokeLineSegments(between: slash)
+            context.setBlendMode(.normal)
+            context.setLineWidth(1.5)
+            context.strokeLineSegments(between: slash)
+            return true
+        }
+        icon.isTemplate = true
+        return icon
     }
 
     func menuWillOpen(_ menu: NSMenu) {
         menuOpen = true
         refresh()
-        if !batteryIcon.isHidden { updateBatteryIcon() }
     }
 
     private var menuTimer: Timer?
@@ -380,7 +387,6 @@ class MenuApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
         updateGlow(active: state.active)
         if (startup.state == .on) != state.login { startup.state = state.login ? .on : .off }
         if lastState != state {
-            if state.onBattery && batteryIcon.isHidden { updateBatteryIcon() }
             batteryIcon.isHidden = !state.onBattery
             if lastState?.enabled != state.enabled {
                 motion.move(to: state.enabled ? 1 : 0, animated: menuOpen && lastState != nil)

@@ -14,7 +14,7 @@ It’s also handy for a home development server, a long Xcode build, or a media 
 
 Click the power switch below the MacBook or drag it right to keep the Mac awake. Drag it left to allow normal sleep. When macOS confirms the change, the menu bar bolt fills or empties and the MacBook glow fades in or out. The display can turn off and the screen can lock independently.
 
-An orange battery icon appears in the upper-right corner of the menu when you unplug. **Unplugging does not restore normal sleep.** Turn Keep Awake off before packing your Mac away. If the lid is closed, turning it off can disconnect your remote session.
+An orange crossed-out plug appears in the upper-right corner of the menu when you unplug. **Unplugging does not restore normal sleep.** Turn Keep Awake off before packing your Mac away. If the lid is closed, turning it off can disconnect your remote session.
 
 | Menu item | Effect |
 | --- | --- |
@@ -32,7 +32,7 @@ You’ll need Xcode 26 or later, Python 3 and an administrator account. The proj
 2. Choose **Product → Build**. Find `Plugged.app` under **Products**, reveal it in Finder and copy it to **Applications** before launching. The login item remembers that location.
 3. Open Plugged. Review the helper prompt and approve the macOS administrator dialog if you want to proceed. Setup enables both the power rule and Open at Login.
 4. Wait for the filled bolt in the menu bar. Test from another device while you’re still near the Mac. Close the lid, disconnect Screen Sharing, wait a minute and reconnect.
-5. Open the lid and unplug the charger. Check for the orange battery icon and a filled bolt. Turn Keep Awake off to restore normal sleep.
+5. Open the lid and unplug the charger. Check for the orange crossed-out plug and a filled bolt. Turn Keep Awake off to restore normal sleep.
 
 For a command-line build, run these from the repository root with Xcode selected.
 
