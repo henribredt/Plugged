@@ -1,12 +1,26 @@
 # Plugged
 
-Keep a MacBook awake with the lid closed on battery or external power. Unplugging shows a warning and leaves Keep Awake on.
+**Close your MacBook. Keep it running.**
+
+Plugged is a small, open-source macOS menu bar app for running a MacBook with the lid closed and no external display. Leave a local AI agent working, disconnect from Screen Sharing, and come back to the same machine later.
 
 ![Plugged menus showing Keep Awake disabled (left) and enabled (right).](docs/plugged.png)
 
-I built Plugged to use a spare MacBook as a remote Codex machine. Everything worked over Screen Sharing until I closed the session. With the lid down, the Mac went to sleep and Codex went offline. I wanted to close the window and let the work continue, without leaving a monitor attached.
+## Why I built it
 
-It’s also handy for a home development server, a long Xcode build, or a media library you want to reach from another device. You still need to set up remote access separately. Plugged doesn’t open network ports, sign you in, or restart your apps after a reboot.
+I use a spare MacBook as a remote Codex machine. With the lid closed, everything worked until I disconnected Screen Sharing. The Mac went to sleep and Codex went offline.
+
+I wanted to close the Screen Sharing window and let the work continue. Plugged gives me one switch for that. The display can turn off, the Mac can lock, and the power helper remembers my choice across restarts.
+
+## When it’s useful
+
+- **AI agents** — Let Codex or Claude Code keep working in a local checkout while you’re away.
+- **Remote development** — Reconnect over SSH or Screen Sharing without leaving a monitor attached.
+- **Builds and home servers** — Run Xcode tests, a self-hosted CI runner, or a media server on a spare MacBook.
+
+If you only need the display to turn off while the lid stays open, try **System Settings → Battery → Options → Prevent automatic sleeping on power adapter when the display is off** first. Closing the lid can still put the Mac to sleep.
+
+Plugged handles sleep only. You’ll need to configure remote access separately. Plugged doesn’t open network ports, sign you in, or restart your agents after a reboot.
 
 > **Install and use at your own risk.** It works on my machine. I tested the original version on an Apple silicon MacBook running macOS 27.3 with the lid closed and Screen Sharing disconnected. I verified the updated helper on battery with the lid open. I haven’t repeated the closed-lid test on battery.
 >
