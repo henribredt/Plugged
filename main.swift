@@ -50,21 +50,46 @@ final class SettingButton: NSButton {
     }
 }
 
+// Keep motion independent of helper confirmations and menu tracking transactions.
+private final class SwitchMotion: ObservableObject {
+    @Published private(set) var position: CGFloat = 0
+    var dragStart: CGFloat?
+    private var timer: Timer?
+
+    func move(to target: CGFloat, animated: Bool) {
+        timer?.invalidate()
+        timer = nil
+        let start = position
+        guard start != target else { return }
+        guard animated, !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion else {
+            position = target
+            return
+        }
+        let began = CACurrentMediaTime()
+        let timer = Timer(timeInterval: 1.0 / 120, repeats: true) { [weak self] timer in
+            guard let self else { timer.invalidate(); return }
+            let t = min(1, (CACurrentMediaTime() - began) / 0.24)
+            self.position = start + (target - start) * (t * t * (3 - 2 * t))
+            if t >= 1 { timer.invalidate(); self.timer = nil }
+        }
+        self.timer = timer
+        RunLoop.main.add(timer, forMode: .common)
+    }
+}
+
 private struct PowerRow: View {
     let state: MenuState
+    @ObservedObject var motion: SwitchMotion
     let change: () -> Void
-    @Environment(\.accessibilityReduceMotion) private var reduced
-    @GestureState private var drag: CGFloat = 0
 
     private var on: Bool { state.enabled }
-    private var travel: CGFloat { min(14, max(-14, (on ? 14 : -14) + drag)) }
 
     @ViewBuilder private var thumb: some View {
         let disc = Circle().fill(LinearGradient(
-            colors: [.white.opacity(0.94), Color(white: 0.79).opacity(0.92), .white.opacity(0.85)],
+            colors: [.white.opacity(0.87), Color(white: 0.83).opacity(0.87), .white.opacity(0.82)],
             startPoint: .topLeading, endPoint: .bottomTrailing))
         if #available(macOS 26, *) {
-            disc.glassEffect(.regular.tint(.white.opacity(0.18)).interactive(), in: Circle())
+            disc.glassEffect(.regular.tint(.white.opacity(0.10)), in: Circle())
         } else {
             disc
         }
@@ -73,35 +98,52 @@ private struct PowerRow: View {
     private var track: some View {
         ZStack {
             Capsule().fill(LinearGradient(
-                colors: on ? [Color(white: 0.52), Color(white: 0.30)] : [Color(white: 0.07), Color(white: 0.18)],
+                colors: [Color(white: 0.12 + 0.30 * motion.position),
+                         Color(white: 0.17 + 0.15 * motion.position)],
                 startPoint: .top, endPoint: .bottom))
-            Capsule().strokeBorder(LinearGradient(colors: [.white.opacity(0.12), .white.opacity(0.36)],
+            Capsule().strokeBorder(LinearGradient(colors: [.white.opacity(0.09), .white.opacity(0.23)],
                                                   startPoint: .top, endPoint: .bottom), lineWidth: 0.75)
+            HStack(spacing: 0) {
+                Text("On").offset(x: 2).opacity(max(0, 2 * motion.position - 1))
+                Spacer(minLength: 0)
+                Text("Off").offset(x: -2).opacity(max(0, 1 - 2 * motion.position))
+            }
+            .padding(.horizontal, 10)
+            .font(.system(size: 11, weight: .semibold, design: .rounded))
+            .foregroundStyle(.white.opacity(0.9))
             thumb
-                .overlay(Circle().strokeBorder(.white.opacity(0.7), lineWidth: 0.7))
+                .overlay(Circle().strokeBorder(.white.opacity(0.45), lineWidth: 0.7))
                 .frame(width: 25, height: 25)
-                .shadow(color: .black.opacity(0.35), radius: 2, y: 1)
+                .shadow(color: .black.opacity(0.22), radius: 1.5, y: 1)
                 .overlay {
                     Image(systemName: "power")
                         .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(Color(white: on ? 0.10 : 0.32))
+                        .foregroundStyle(Color(white: 0.32 - 0.19 * motion.position))
                 }
-                .offset(x: travel)
+                .offset(x: 40 * motion.position - 20)
         }
-        .frame(width: 58, height: 30)
-        .animation(reduced ? nil : .spring(response: 0.35, dampingFraction: 0.8), value: on)
+        .frame(width: 70, height: 30)
+        .transaction { $0.animation = nil }
     }
 
     var body: some View {
         let label = state.installed ? "Keep Awake" : "Install Power Helper…"
         track
-            .frame(width: 66, height: 44)
+            .frame(width: 78, height: 44)
             .contentShape(Capsule())
             .gesture(DragGesture(minimumDistance: 0)
-                .updating($drag) { value, offset, _ in offset = value.translation.width }
+                .onChanged { value in
+                    guard !state.pending, abs(value.translation.width) >= 4 || motion.dragStart != nil else { return }
+                    let start = motion.dragStart ?? motion.position
+                    motion.dragStart = start
+                    motion.move(to: min(1, max(0, start + value.translation.width / 40)), animated: false)
+                }
                 .onEnded { value in
                     let dx = value.translation.width
-                    guard !state.pending, abs(value.translation.height) < 24 else { return }
+                    motion.dragStart = nil
+                    guard !state.pending else { return }
+                    motion.move(to: on ? 1 : 0, animated: true)
+                    guard abs(value.translation.height) < 24 else { return }
                     if abs(dx) < 4 || (abs(dx) >= 9 && (dx > 0) != on) { change() }
                 })
             .accessibilityRepresentation {
@@ -119,10 +161,11 @@ class MenuApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var menuOpen = false
     private var quitRequestedAt: Date?
     private var lastState: MenuState?
+    private let motion = SwitchMotion()
     private lazy var header = NSHostingView(rootView: powerRow(for: MenuState()))
 
     private func powerRow(for state: MenuState) -> PowerRow {
-        PowerRow(state: state) { [weak self] in self?.change() }
+        PowerRow(state: state, motion: motion) { [weak self] in self?.change() }
     }
     private let menu = NSMenu(title: "Plugged")
     private lazy var startup = SettingButton("Open at Login", target: self, action: #selector(loginToggle))
@@ -176,7 +219,7 @@ class MenuApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let powerRow = NSMenuItem()
         powerRow.title = "Keep Awake"
         header.sizingOptions = []
-        header.frame = NSRect(x: 0, y: 0, width: 248, height: 46)
+        header.frame = NSRect(x: 0, y: 0, width: 248, height: 50)
         header.autoresizingMask = [.width]
         item.button?.imagePosition = .imageOnly
         powerRow.view = header
@@ -245,6 +288,8 @@ class MenuApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     func menuDidClose(_ menu: NSMenu) {
         menuOpen = false
+        motion.dragStart = nil
+        motion.move(to: enabled ? 1 : 0, animated: false)
         updatePolling(pending: lastState?.pending == true)
         glow.layer?.removeAnimation(forKey: "pulse")
         glow.layer?.removeAnimation(forKey: "fade")
@@ -336,6 +381,9 @@ class MenuApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if lastState != state {
             if state.onBattery && warning.isHidden { updateBatteryIcon() }
             warning.isHidden = !state.onBattery
+            if lastState?.enabled != state.enabled {
+                motion.move(to: state.enabled ? 1 : 0, animated: menuOpen && lastState != nil)
+            }
             header.rootView = powerRow(for: state)
             if item.button?.image == nil || (!state.pending && lastState?.active != state.active) {
                 item.button?.image = NSImage(systemSymbolName: state.active ? "bolt.fill" : "bolt", accessibilityDescription: "Plugged")

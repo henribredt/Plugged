@@ -10,7 +10,8 @@
       "layers": [
         {
           "image-name": "Mac.png",
-          "name": "Closed Mac"
+          "name": "Closed Mac",
+          "position": { "scale": 0.90, "translation-in-points": [0, 0] }
         }
       ],
       "specular": true,
