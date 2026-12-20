@@ -110,6 +110,7 @@ class MenuApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
     let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
     private let glow = NSImageView()
     private var menuOpen = false
+    private var quitRequestedAt: Date?
     private var lastState: MenuState?
     private lazy var header = NSHostingView(rootView: powerRow(for: MenuState()))
 
@@ -156,8 +157,8 @@ class MenuApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
         remove.target = self
         remove.indentationLevel = 1
         menu.addItem(remove)
-        let quit = menu.addItem(withTitle: "Quit Menu Only", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
-        quit.target = NSApp
+        let quit = menu.addItem(withTitle: "Quit Plugged…", action: #selector(askToQuit), keyEquivalent: "q")
+        quit.target = self
         quit.indentationLevel = 1
         item.menu = menu
         refresh()
@@ -262,7 +263,22 @@ class MenuApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
                                    login: manager.fileExists(atPath: login),
                                    status: status, batterySupported: batterySupported, sleepDisabled: sleepDisabled(),
                                    age: -stamp.timeIntervalSinceNow)
-        updatePolling(pending: state.pending)
+        if let requested = quitRequestedAt {
+            // Wait for a new helper report, including when a toggle was in flight.
+            let action = status.split(whereSeparator: { $0.isWhitespace }).last
+            if stamp >= requested && !state.enabled && (action == "idle" || action == "external")
+                && !manager.fileExists(atPath: folder + "/owned") {
+                quitRequestedAt = nil
+                NSApp.terminate(nil)
+                return
+            }
+            if -requested.timeIntervalSinceNow >= 8 {
+                quitRequestedAt = nil
+                item.button?.isEnabled = true
+                _ = alert("Couldn’t confirm Keep Awake is off", "Plugged stayed open. Check your Mac’s sleep settings before closing the lid.")
+            }
+        }
+        updatePolling(pending: state.pending || quitRequestedAt != nil)
         updateGlow(active: state.active)
         if (startup.state == .on) != state.login { startup.state = state.login ? .on : .off }
         if lastState != state {
@@ -330,13 +346,45 @@ class MenuApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if admin(script) && !manager.fileExists(atPath:login) { loginToggle() }
         refresh()
     }
+    @objc private func askToQuit() {
+        guard quitRequestedAt == nil else { return }
+        if menuOpen { menu.cancelTracking() }
+        NSApp.activate(ignoringOtherApps: true)
+        let dialog = NSAlert()
+        dialog.messageText = "Quit Plugged?"
+        dialog.informativeText = "Quit Menu closes the menu and leaves Keep Awake unchanged.\n\nQuit All turns off Keep Awake and closes the menu. If the lid is closed, your Mac may sleep and disconnect remote access."
+        dialog.addButton(withTitle: "Quit Menu")
+        dialog.addButton(withTitle: "Quit All")
+        dialog.addButton(withTitle: "Cancel").keyEquivalent = "\u{1b}"
+
+        switch dialog.runModal() {
+        case .alertFirstButtonReturn:
+            NSApp.terminate(nil)
+        case .alertSecondButtonReturn:
+            guard installed else { NSApp.terminate(nil); return }
+            do {
+                let requested = Date()
+                try setKeepAwake(false)
+                quitRequestedAt = requested
+                item.button?.isEnabled = false
+                refresh()
+            } catch {
+                _ = alert("Couldn’t turn off Keep Awake", error.localizedDescription)
+            }
+        default:
+            break
+        }
+    }
+
+    private func setKeepAwake(_ on: Bool) throws {
+        try (on ? "1" : "0").write(toFile: flag, atomically: false, encoding: .utf8)
+        notifyHelper()
+    }
+
     private func change() {
         guard lastState?.pending != true else { return }
         guard installed else { menu.cancelTracking(); install(); return }
-        do {
-            try (enabled ? "0" : "1").write(toFile: flag, atomically: false, encoding: .utf8)
-            notifyHelper()
-        }
+        do { try setKeepAwake(!enabled) }
         catch { _ = alert("Couldn’t change sleep mode",error.localizedDescription) }
         refresh()
     }

@@ -19,7 +19,7 @@ The menu shows **On battery** when you unplug. **Unplugging does not restore nor
 | Menu item | Effect |
 | --- | --- |
 | Open at Login | Starts the menu app when you sign in. |
-| Quit Menu Only | Hides the menu. The background helper keeps running. |
+| Quit Plugged… (⌘Q) | Choose **Quit Menu** to leave Keep Awake unchanged, **Quit All** to turn it off and quit, or **Cancel** to stay in the app. The helper stays installed and Open at Login is unchanged. |
 | Uninstall Power Helper | Stops the helper, releases its override and removes the login item. |
 
 ## Build and install
@@ -48,7 +48,7 @@ A [small shell script](helper.sh) runs as root under launchd. It waits for a one
 
 ## Update, remove or recover
 
-For a menu-only update, choose **Quit Menu Only**, replace Plugged in Applications and reopen it. The existing background helper stays active. Older helpers still poll every three seconds. The updated menu verifies their changes directly with macOS to avoid waiting for a second poll. Battery support and immediate notifications require the updated helper.
+For a menu-only update, choose **Quit Plugged…** and then **Quit Menu**, replace Plugged in Applications and reopen it. The existing background helper stays active. Older helpers still poll every three seconds. The updated menu verifies their changes directly with macOS to avoid waiting for a second poll. Battery support and immediate notifications require the updated helper.
 
 To remove or replace the helper, **open the lid first.** Restoring sleep can disconnect your remote session. Choose **Uninstall Power Helper** before replacing the app or moving it to the Trash. Deleting the app alone leaves the helper running. For an update, launch the new copy and install its bundled helper.
 
