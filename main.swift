@@ -1,5 +1,6 @@
 import Cocoa
 import IOKit
+import SwiftUI
 
 let folder = "/Library/Application Support/Plugged"
 let daemon = "/Library/LaunchDaemons/local.plugged.power.plist"
@@ -48,12 +49,71 @@ final class SettingButton: NSButton {
     }
 }
 
+private struct PowerStyle: ButtonStyle {
+    static let diameter: CGFloat = 46
+    let enabled: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduced
+
+    @ViewBuilder private var surface: some View {
+        let colors: [Color] = enabled
+            ? [Color(red: 0.32, green: 0.70, blue: 1), .blue, Color(red: 0.03, green: 0.31, blue: 0.82)]
+            : [.gray, Color(white: 0.32), Color(white: 0.22)]
+        let disc = Circle().fill(LinearGradient(colors: colors, startPoint: .topLeading, endPoint: .bottomTrailing))
+        if #available(macOS 26, *) {
+            disc.glassEffect(.regular.tint(enabled ? .blue.opacity(0.45) : .gray.opacity(0.25)).interactive(), in: Circle())
+        } else {
+            disc.overlay(Circle().strokeBorder(LinearGradient(colors: [.white.opacity(0.8), .clear, .white.opacity(0.35)], startPoint: .top, endPoint: .bottom)))
+        }
+    }
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.system(size: 21, weight: .semibold))
+            .foregroundStyle(.white)
+            .frame(width: Self.diameter, height: Self.diameter)
+            .background(surface)
+            .shadow(color: .black.opacity(0.14), radius: 2, y: 1)
+            .contentShape(Circle())
+            .scaleEffect(configuration.isPressed && !reduced ? 0.94 : 1)
+            .animation(reduced ? nil : .easeOut(duration: 0.13), value: configuration.isPressed)
+    }
+}
+
+private struct PowerRow: View {
+    let state: MenuState
+    let change: () -> Void
+
+    var body: some View {
+        let label = state.installed ? (state.enabled ? "Turn Keep Awake off" : "Turn Keep Awake on") : "Install Power Helper…"
+        HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(state.title).font(.system(size: 16, weight: .semibold))
+                Text(state.detail).font(.system(size: 12)).foregroundStyle(.secondary)
+                    .lineLimit(2).fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 0)
+            Button(action: change) { Image(systemName: "power") }
+                .buttonStyle(PowerStyle(enabled: state.enabled))
+                .disabled(state.pending)
+                .accessibilityLabel(label)
+                .accessibilityValue(state.enabled ? "On" : "Off")
+                .help(label)
+        }
+        .padding(.horizontal, 16)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+}
+
 class MenuApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
     let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
     private let glow = NSImageView()
     private var menuOpen = false
     private var lastState: MenuState?
-    private lazy var toggle = SettingButton("Keep Awake", target: self, action: #selector(change))
+    private lazy var header = NSHostingView(rootView: powerRow(for: MenuState()))
+
+    private func powerRow(for state: MenuState) -> PowerRow {
+        PowerRow(state: state) { [weak self] in self?.change() }
+    }
     private let menu = NSMenu(title: "Plugged")
     private lazy var startup = SettingButton("Open at Login", target: self, action: #selector(loginToggle))
     private let warning = NSMenuItem()
@@ -81,9 +141,12 @@ class MenuApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
         artwork.view = canvas
         menu.addItem(artwork)
         let powerRow = NSMenuItem()
-        powerRow.title = toggle.title
+        powerRow.title = "Keep Awake"
+        header.sizingOptions = []
+        header.frame = NSRect(x: 0, y: 0, width: 290, height: 62)
+        header.autoresizingMask = [.width]
         item.button?.imagePosition = .imageOnly
-        powerRow.view = toggle
+        powerRow.view = header
         menu.addItem(powerRow)
         let notice = NSView(frame: NSRect(x: 0, y: 0, width: 230, height: 23))
         notice.autoresizingMask = [.width]
@@ -214,21 +277,16 @@ class MenuApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
                                    age: -stamp.timeIntervalSinceNow)
         updatePolling(pending: state.pending)
         updateGlow(active: state.active)
-        if (toggle.state == .on) != state.enabled { toggle.state = state.enabled ? .on : .off }
         if (startup.state == .on) != state.login { startup.state = state.login ? .on : .off }
         if lastState != state {
             warningText.stringValue = batterySupported ? "On battery" : "On battery · Update helper"
             warning.isHidden = !state.onBattery
-            toggle.isEnabled = !state.pending
+            header.rootView = powerRow(for: state)
             if item.button?.image == nil || (!state.pending && lastState?.active != state.active) {
                 item.button?.image = NSImage(systemSymbolName: state.active ? "bolt.fill" : "bolt", accessibilityDescription: "Plugged")
             }
             item.button?.setAccessibilityLabel("Plugged — " + state.title)
             lastState = state
-            toggle.title = state.installed ? "Keep Awake" : "Install Power Helper…"
-            toggle.setAccessibilityLabel(toggle.title)
-            toggle.setAccessibilityHelp(state.title + " — " + state.detail)
-            toggle.toolTip = state.title + " — " + state.detail
             remove.isHidden = !state.installed
             item.button?.toolTip = "Plugged — " + state.title + (state.onBattery ? " — " + warningText.stringValue : "")
         }
@@ -287,8 +345,8 @@ class MenuApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if admin(script) && !manager.fileExists(atPath:login) { loginToggle() }
         refresh()
     }
-    @objc func change() {
-        guard toggle.isEnabled else { return }
+    private func change() {
+        guard lastState?.pending != true else { return }
         guard installed else { menu.cancelTracking(); install(); return }
         do {
             try (enabled ? "0" : "1").write(toFile: flag, atomically: false, encoding: .utf8)
