@@ -12,9 +12,9 @@ It’s also handy for a home development server, a long Xcode build, or a media 
 
 ## What you’ll see
 
-<img src="menu-preview.png" width="360" alt="Illustration of the Plugged menu with Awake on power, Stay Awake When Plugged In and Open at Login enabled">
+<img src="menu-preview.png" width="360" alt="Plugged with the glass power button enabled and the bolt illuminated">
 
-The lightning bolt means Plugged verified the sleep override on AC power. Give it a few seconds after connecting or disconnecting power. The display can turn off and the screen can lock independently.
+The glass power button and **Stay Awake When Plugged In** control the same preference. The bolt on the laptop lights up only when the helper confirms that sleep is disabled on AC power. Its glow pulses gently while the menu is open and stays steady with Reduce Motion enabled. Give it a few seconds after connecting or disconnecting power. The display can turn off and the screen can lock independently.
 
 | Menu item | Effect |
 | --- | --- |
@@ -25,13 +25,13 @@ The lightning bolt means Plugged verified the sleep override on AC power. Give i
 
 ## Build and install
 
-You’ll need Xcode, Python 3 and an administrator account. The project targets macOS 13 or later and uses local signing. It has no third-party dependencies.
+You’ll need Xcode 26 or later, Python 3 and an administrator account. The project targets macOS 13 or later and uses local signing. It has no third-party dependencies.
 
 1. Download the [source](https://github.com/henribredt/Plugged/archive/refs/heads/main.zip) or clone this repository. Open `Plugged.xcodeproj` and select **Plugged → My Mac**.
 2. Choose **Product → Build**. Find `Plugged.app` under **Products**, reveal it in Finder and copy it to **Applications** before launching. The login item remembers that location.
 3. Open Plugged. Review the helper prompt and approve the macOS administrator dialog if you want to proceed. Setup enables both the power rule and Open at Login.
-4. With the charger connected, wait for **Awake on power**. Test from another device while you’re still near the Mac. Close the lid, disconnect Screen Sharing, wait a minute and reconnect.
-5. Open the lid and unplug the charger. Check for **On battery · Normal sleep rules** before relying on it away from home.
+4. With the charger connected, wait for **Keep Awake is on**. Test from another device while you’re still near the Mac. Close the lid, disconnect Screen Sharing, wait a minute and reconnect.
+5. Open the lid and unplug the charger. Check for **On battery** before relying on it away from home.
 
 For a command-line build, run these from the repository root with Xcode selected.
 
@@ -49,7 +49,9 @@ A [small shell script](helper.sh) runs as root under launchd and checks power ev
 
 ## Update, remove or recover
 
-**Open the lid first.** Restoring sleep can disconnect your remote session. Choose **Uninstall Power Helper** before replacing the app or moving it to the Trash. Deleting the app alone leaves the helper running. For an update, launch the new copy and install its bundled helper.
+For a menu-only update, choose **Quit Menu Only**, replace Plugged in Applications and reopen it. The existing background helper stays active.
+
+To remove or replace the helper, **open the lid first.** Restoring sleep can disconnect your remote session. Choose **Uninstall Power Helper** before replacing the app or moving it to the Trash. Deleting the app alone leaves the helper running. For an update, launch the new copy and install its bundled helper.
 
 If the Mac still won’t sleep, check the system setting in Terminal.
 

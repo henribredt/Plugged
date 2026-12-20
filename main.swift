@@ -1,4 +1,5 @@
 import Cocoa
+import SwiftUI
 
 let folder = "/Library/Application Support/Plugged"
 let daemon = "/Library/LaunchDaemons/local.plugged.power.plist"
@@ -6,57 +7,57 @@ let manager = FileManager.default
 let flag = folder + "/enabled"
 let login = NSHomeDirectory() + "/Library/LaunchAgents/local.plugged.menu.plist"
 
-class MenuApp: NSObject, NSApplicationDelegate {
+class MenuApp: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
-    let menu = NSMenu()
-    let status = NSMenuItem()
-    let toggle = NSMenuItem()
-    let startup = NSMenuItem()
-    let remove = NSMenuItem()
+    let model = MenuModel()
+    let popover = NSPopover()
     var installed: Bool { manager.fileExists(atPath: daemon) }
     var enabled: Bool { (try? String(contentsOfFile: flag, encoding: .utf8)) == "1" }
+
     func applicationDidFinishLaunching(_ note: Notification) {
-        menu.autoenablesItems = false
-        status.isEnabled = false
-        menu.addItem(status)
-        menu.addItem(.separator())
-        for (row, title, action) in [(toggle,"Stay awake on power",#selector(change)),(startup,"Open at Login",#selector(loginToggle)),(remove,"Uninstall Power Helper…",#selector(uninstall))] {
-            row.title = title
-            row.target = self
-            row.action = action
-            menu.addItem(row)
-        }
-        menu.addItem(.separator())
-        menu.addItem(withTitle:"Quit Menu Only",action:#selector(NSApplication.terminate(_:)),keyEquivalent:"q")
-        item.menu = menu
+        item.button?.target = self
+        item.button?.action = #selector(showMenu)
+        popover.behavior = .transient
+        popover.appearance = NSAppearance(named: .darkAqua)
+        popover.delegate = self
+        let view = MenuView(model: model,
+                            change: { [weak self] in self?.change() },
+                            loginToggle: { [weak self] in self?.loginToggle() },
+                            uninstall: { [weak self] in self?.uninstall() },
+                            quit: { NSApp.terminate(nil) })
+        let host = NSHostingController(rootView: view)
+        popover.contentViewController = host
         refresh()
-        Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in self?.refresh() }
+        let timer = Timer(timeInterval: 2, repeats: true) { [weak self] _ in self?.refresh() }
+        RunLoop.main.add(timer, forMode: .common)
         if !installed { install() }
     }
+
+    @objc func showMenu() {
+        guard let button = item.button else { return }
+        if popover.isShown { popover.performClose(nil); return }
+        refresh()
+        NSApp.activate(ignoringOtherApps: true)
+        popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
+    }
+
+    func popoverDidShow(_ notification: Notification) { model.visible = true }
+    func popoverDidClose(_ notification: Notification) { model.visible = false }
+
     func refresh() {
         let path = folder + "/status"
-        let stamp = (try? manager.attributesOfItem(atPath:path)[.modificationDate] as? Date) ?? .distantPast
-        let fields = (try? String(contentsOfFile:path,encoding:.utf8))?.split(whereSeparator: {$0.isWhitespace}) ?? []
-        let state = fields.last ?? ""
-        var symbol = "powerplug"
-        let message: String
-        if !installed { message = "Power helper required" }
-        else if abs(stamp.timeIntervalSinceNow) > 12 { message = "Waiting for power helper…" }
-        else if state == "active" { message = "Awake on power · Lid can close"; symbol = "bolt.fill" }
-        else if state == "external" { message = "Another setting prevents sleep" }
-        else if state == "error" || state == "unknown" { message = "Couldn’t verify sleep setting"; symbol = "exclamationmark.triangle" }
-        else if state != "idle" { message = "Updating sleep setting…" }
-        else if !enabled { message = "Off · Normal sleep rules" }
-        else if fields.first == "battery" { message = "On battery · Normal sleep rules"; symbol = "battery.50" }
-        else { message = "Checking power…" }
-        status.title = message
-        item.button?.image = NSImage(systemSymbolName:symbol,accessibilityDescription:"Plugged")
-        item.button?.toolTip = "Plugged — " + message
-        toggle.title = installed ? "Stay Awake When Plugged In" : "Install Power Helper…"
-        toggle.state = enabled ? .on : .off
-        startup.state = manager.fileExists(atPath:login) ? .on : .off
-        remove.isHidden = !installed
+        let stamp = (try? manager.attributesOfItem(atPath: path)[.modificationDate] as? Date) ?? .distantPast
+        let state = MenuState.read(installed: installed, enabled: enabled,
+                                   login: manager.fileExists(atPath: login),
+                                   status: (try? String(contentsOfFile: path, encoding: .utf8)) ?? "",
+                                   age: -stamp.timeIntervalSinceNow)
+        if model.state != state || item.button?.image == nil {
+            model.state = state
+            item.button?.image = NSImage(systemSymbolName: state.symbol, accessibilityDescription: "Plugged")
+            item.button?.toolTip = "Plugged — " + state.title
+        }
     }
+
     func alert(_ title:String,_ detail:String, _ confirm:String? = nil) -> Bool {
         NSApp.activate(ignoringOtherApps:true)
         let a = NSAlert()
