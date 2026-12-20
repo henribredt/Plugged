@@ -12,7 +12,7 @@ It’s also handy for a home development server, a long Xcode build, or a media 
 
 ## What you’ll see
 
-Open Plugged in the menu bar and click the round power button beside **Keep Awake**. The button is blue when active and gray when off. When macOS confirms the change, the menu bar bolt fills or empties and the MacBook glow fades in or out. The display can turn off and the screen can lock independently.
+Open Plugged in the menu bar and click the round power button beside **Keep Awake**. The button is green when active and gray when off. When macOS confirms the change, the menu bar bolt fills or empties and the MacBook glow fades in or out. The display can turn off and the screen can lock independently.
 
 The menu shows **On battery** when you unplug. **Unplugging does not restore normal sleep.** Turn Keep Awake off before packing your Mac away. If the lid is closed, turning it off can disconnect your remote session.
 

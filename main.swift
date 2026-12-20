@@ -57,11 +57,11 @@ private struct PowerStyle: ButtonStyle {
 
     @ViewBuilder private var surface: some View {
         let colors: [Color] = enabled
-            ? [Color(red: 0.43, green: 0.63, blue: 0.83), Color(red: 0.22, green: 0.43, blue: 0.66), Color(red: 0.16, green: 0.33, blue: 0.53)]
+            ? [Color(red: 0.32, green: 0.81, blue: 0.50), Color(red: 0.09, green: 0.64, blue: 0.34), Color(red: 0.04, green: 0.48, blue: 0.26)]
             : [Color(white: 0.47), Color(white: 0.37), Color(white: 0.30)]
         let disc = Circle().fill(LinearGradient(colors: colors, startPoint: .topLeading, endPoint: .bottomTrailing))
         if #available(macOS 26, *) {
-            disc.glassEffect(.regular.tint(enabled ? Color(red: 0.28, green: 0.49, blue: 0.72).opacity(0.22) : .gray.opacity(0.15)).interactive(), in: Circle())
+            disc.glassEffect(.regular.tint(enabled ? .green.opacity(0.18) : .gray.opacity(0.15)).interactive(), in: Circle())
         } else {
             disc.overlay(Circle().strokeBorder(LinearGradient(colors: [.white.opacity(0.8), .clear, .white.opacity(0.35)], startPoint: .top, endPoint: .bottom)))
         }
