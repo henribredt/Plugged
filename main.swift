@@ -194,14 +194,14 @@ class MenuApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
     func applicationDidFinishLaunching(_ note: Notification) {
         menu.delegate = self
         let artwork = NSMenuItem()
-        let canvas = NSView(frame: NSRect(x: 0, y: 0, width: 180, height: 92))
+        let canvas = NSView(frame: NSRect(x: 0, y: 0, width: 180, height: 96))
         canvas.autoresizingMask = [.width]
         let laptop = NSImageView()
         laptop.image = NSImage(named: "Inactive")
         glow.image = NSImage(named: "Awake")
         glow.wantsLayer = true
         for image in [laptop, glow] {
-            image.frame = NSRect(x: 10, y: -41, width: 160, height: 160)
+            image.frame = NSRect(x: 10, y: -37, width: 160, height: 160)
             image.autoresizingMask = [.minXMargin, .maxXMargin, .minYMargin]
             image.imageScaling = .scaleProportionallyUpOrDown
             image.setAccessibilityElement(false)
