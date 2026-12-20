@@ -3,6 +3,7 @@ import Foundation
 struct MenuState: Equatable {
     var installed = false
     var enabled = false
+    var active = false
     var login = false
     var title = "Install helper"
     var detail = "Enable closed-lid mode."
@@ -20,6 +21,7 @@ struct MenuState: Equatable {
         case ("AC", "active") where enabled && fields.count == 2:
             result.title = "Keep Awake is on"
             result.detail = "Stays awake with the lid closed."
+            result.active = true
             result.symbol = "bolt.fill"
         case (_, "external"):
             result.title = "Sleep disabled"

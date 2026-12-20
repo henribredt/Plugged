@@ -12,7 +12,7 @@ It’s also handy for a home development server, a long Xcode build, or a media 
 
 ## What you’ll see
 
-Click Plugged in the menu bar and choose **Stay Awake When Plugged In** to toggle the setting. A checkmark means the rule is enabled. The filled bolt in the menu bar means the helper has confirmed that sleep is disabled on AC power. Give it a few seconds after connecting or disconnecting power. The display can turn off and the screen can lock independently.
+Click Plugged in the menu bar and choose **Stay Awake When Plugged In** to toggle the setting. A checkmark means the rule is enabled. The MacBook in the menu lights up and the menu bar bolt fills in when the helper confirms that sleep is disabled on AC power. Give it a few seconds after connecting or disconnecting power. The display can turn off and the screen can lock independently.
 
 | Menu item | Effect |
 | --- | --- |
