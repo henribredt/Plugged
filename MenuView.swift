@@ -75,7 +75,7 @@ private struct Laptop: View {
             }
         }
         .frame(width: 200, height: 200)
-        .shadow(color: .black.opacity(0.38), radius: 5, y: 5)
+        .shadow(color: .black.opacity(0.23), radius: 4, y: 3)
         .frame(height: 101)
         .allowsHitTesting(false)
         .accessibilityHidden(true)
@@ -83,6 +83,7 @@ private struct Laptop: View {
 }
 
 private struct PowerStyle: ButtonStyle {
+    static let diameter: CGFloat = 46
     let enabled: Bool
     @Environment(\.accessibilityReduceMotion) private var reduced
 
@@ -102,7 +103,7 @@ private struct PowerStyle: ButtonStyle {
         configuration.label
             .font(.system(size: 21, weight: .semibold))
             .foregroundStyle(.white)
-            .frame(width: 46, height: 46)
+            .frame(width: Self.diameter, height: Self.diameter)
             .background(surface)
             .background(Circle().fill(.black.opacity(0.35)).padding(-3))
             .contentShape(Circle())
@@ -124,16 +125,19 @@ private struct MenuRow: View {
             HStack(spacing: 10) {
                 Image(systemName: icon)
                     .frame(width: 17)
-                    .opacity(checked == false ? 0 : 1)
+                    .foregroundStyle(.white.opacity(hovered ? 1 : 0.74))
                     .accessibilityHidden(true)
                 Text(title)
                 Spacer()
-                if quit { Text("⌘Q").accessibilityHidden(true) }
+                if checked == true {
+                    Image(systemName: "checkmark").fontWeight(.semibold).accessibilityHidden(true)
+                }
+                if quit { Text("⌘Q").foregroundStyle(.secondary).accessibilityHidden(true) }
             }
-            .font(.system(size: checked == nil ? 13 : 14))
-            .foregroundStyle(.white.opacity(hovered || checked != nil ? 1 : 0.81))
-            .padding(.horizontal, 10)
-            .frame(height: checked == nil ? 33 : 36)
+            .font(.system(size: 14))
+            .foregroundStyle(.white.opacity(hovered ? 1 : 0.93))
+            .padding(.horizontal, 15)
+            .frame(height: 36)
             .background(RoundedRectangle(cornerRadius: 8).fill(hovered ? Color.blue : .clear))
             .contentShape(Rectangle())
         }
@@ -155,7 +159,7 @@ struct MenuView: View {
         let label = s.installed ? "Stay Awake When Plugged In" : "Install Power Helper…"
         VStack(spacing: 0) {
             Laptop(active: s.active, visible: model.visible)
-                .padding(.top, 12).padding(.bottom, 16)
+                .padding(.top, 15).padding(.bottom, 24)
             HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(s.title).font(.system(size: 18, weight: .semibold))
@@ -171,11 +175,10 @@ struct MenuView: View {
             }
             .padding(.horizontal, 15)
             .frame(height: 90)
-            .background(RoundedRectangle(cornerRadius: 16).fill(Color(red: 0.095, green: 0.105, blue: 0.125)))
-            .padding(.bottom, 8)
-            MenuRow(title: label, icon: "checkmark", checked: s.enabled, action: change)
-            MenuRow(title: "Open at Login", icon: "checkmark", checked: s.login, action: loginToggle)
-            Divider().padding(.horizontal, 8).padding(.vertical, 6)
+            .background(RoundedRectangle(cornerRadius: PowerStyle.diameter / 2, style: .circular)
+                .fill(Color(red: 0.095, green: 0.105, blue: 0.125)))
+            .padding(.bottom, 10)
+            MenuRow(title: "Open at Login", icon: "person.crop.circle", checked: s.login, action: loginToggle)
             if s.installed {
                 MenuRow(title: "Uninstall Power Helper…", icon: "trash", action: uninstall)
             }

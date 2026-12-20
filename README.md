@@ -12,13 +12,12 @@ It’s also handy for a home development server, a long Xcode build, or a media 
 
 ## What you’ll see
 
-<img src="menu-preview.png" width="360" alt="Plugged with the glass power button enabled and the bolt illuminated">
+<img src="menu-preview.png" width="360" alt="Plugged with Keep Awake on and Open at Login checked">
 
-The glass power button and **Stay Awake When Plugged In** control the same preference. The bolt on the laptop lights up only when the helper confirms that sleep is disabled on AC power. Its glow pulses gently while the menu is open and stays steady with Reduce Motion enabled. Give it a few seconds after connecting or disconnecting power. The display can turn off and the screen can lock independently.
+Use the glass power button to turn Keep Awake on or off. The bolt on the laptop lights up only when the helper confirms that sleep is disabled on AC power. Its glow pulses gently while the menu is open and stays steady with Reduce Motion enabled. Give it a few seconds after connecting or disconnecting power. The display can turn off and the screen can lock independently.
 
 | Menu item | Effect |
 | --- | --- |
-| Stay Awake When Plugged In | Enables the automatic rule. Uncheck it to release Plugged’s override. |
 | Open at Login | Starts the menu app when you sign in. |
 | Quit Menu Only | Hides the menu. The background helper keeps running. |
 | Uninstall Power Helper | Stops the helper, releases its override and removes the login item. |
