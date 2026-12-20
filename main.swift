@@ -95,6 +95,24 @@ private struct PowerRow: View {
         }
     }
 
+    private let trackWidth: CGFloat = 60
+    private let trackHeight: CGFloat = 30
+    private let thumbSize: CGFloat = 25
+    private var travel: CGFloat { trackWidth - trackHeight }
+    private var thumbOffset: CGFloat { travel * (motion.position - 0.5) }
+
+    // Keep the text fixed. The mask edges meet underneath the sliding thumb.
+    private func legend(_ text: String, leading: Bool) -> some View {
+        let freeWidth = trackWidth - (trackHeight + thumbSize) / 2
+        let direction: CGFloat = leading ? -1 : 1
+        return Text(text)
+            .font(.system(size: 10, weight: .semibold, design: .rounded))
+            .foregroundStyle(.white.opacity(0.9))
+            .frame(width: freeWidth)
+            .frame(width: trackWidth, alignment: leading ? .leading : .trailing)
+            .mask(Rectangle().offset(x: thumbOffset + direction * trackWidth / 2))
+    }
+
     private var track: some View {
         ZStack {
             Capsule().fill(LinearGradient(
@@ -103,26 +121,21 @@ private struct PowerRow: View {
                 startPoint: .top, endPoint: .bottom))
             Capsule().strokeBorder(LinearGradient(colors: [.white.opacity(0.09), .white.opacity(0.23)],
                                                   startPoint: .top, endPoint: .bottom), lineWidth: 0.75)
-            HStack(spacing: 0) {
-                Text("On").offset(x: 2).opacity(max(0, 2 * motion.position - 1))
-                Spacer(minLength: 0)
-                Text("Off").offset(x: -2).opacity(max(0, 1 - 2 * motion.position))
-            }
-            .padding(.horizontal, 10)
-            .font(.system(size: 11, weight: .semibold, design: .rounded))
-            .foregroundStyle(.white.opacity(0.9))
+            legend("ON", leading: true)
+            legend("OFF", leading: false)
             thumb
+                .background(Circle().fill(Color(white: 0.55)))
                 .overlay(Circle().strokeBorder(.white.opacity(0.45), lineWidth: 0.7))
-                .frame(width: 25, height: 25)
+                .frame(width: thumbSize, height: thumbSize)
                 .shadow(color: .black.opacity(0.22), radius: 1.5, y: 1)
                 .overlay {
                     Image(systemName: "power")
                         .font(.system(size: 13, weight: .semibold))
                         .foregroundStyle(Color(white: 0.32 - 0.19 * motion.position))
                 }
-                .offset(x: 40 * motion.position - 20)
+                .offset(x: thumbOffset)
         }
-        .frame(width: 70, height: 30)
+        .frame(width: trackWidth, height: trackHeight)
         .transaction { $0.animation = nil }
     }
 
@@ -136,7 +149,7 @@ private struct PowerRow: View {
                     guard !state.pending, abs(value.translation.width) >= 4 || motion.dragStart != nil else { return }
                     let start = motion.dragStart ?? motion.position
                     motion.dragStart = start
-                    motion.move(to: min(1, max(0, start + value.translation.width / 40)), animated: false)
+                    motion.move(to: min(1, max(0, start + value.translation.width / travel)), animated: false)
                 }
                 .onEnded { value in
                     let dx = value.translation.width
