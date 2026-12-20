@@ -1,0 +1,32 @@
+{
+  "fill": {
+    "linear-gradient": [
+      "extended-srgb:0.19,0.19,0.213,1",
+      "extended-srgb:0.098,0.1,0.12,1"
+    ]
+  },
+  "groups": [
+    {
+      "layers": [
+        {
+          "image-name": "Mac.png",
+          "name": "Closed Mac"
+        }
+      ],
+      "specular": true,
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.43
+      },
+      "translucency": {
+        "enabled": true,
+        "value": 0
+      }
+    }
+  ],
+  "supported-platforms": {
+    "squares": [
+      "macOS"
+    ]
+  }
+}
