@@ -56,10 +56,12 @@ private struct PowerStyle: ButtonStyle {
     @Environment(\.accessibilityReduceMotion) private var reduced
 
     @ViewBuilder private var surface: some View {
-        let colors = [Color(white: 0.53), Color(white: 0.40), Color(white: 0.30)]
+        let colors: [Color] = enabled
+            ? [Color(red: 0.32, green: 0.70, blue: 1), .blue, Color(red: 0.03, green: 0.31, blue: 0.82)]
+            : [Color(white: 0.47), Color(white: 0.37), Color(white: 0.30)]
         let disc = Circle().fill(LinearGradient(colors: colors, startPoint: .topLeading, endPoint: .bottomTrailing))
         if #available(macOS 26, *) {
-            disc.glassEffect(.regular.tint(.gray.opacity(0.15)).interactive(), in: Circle())
+            disc.glassEffect(.regular.tint(enabled ? .blue.opacity(0.45) : .gray.opacity(0.15)).interactive(), in: Circle())
         } else {
             disc.overlay(Circle().strokeBorder(LinearGradient(colors: [.white.opacity(0.8), .clear, .white.opacity(0.35)], startPoint: .top, endPoint: .bottom)))
         }
@@ -68,10 +70,7 @@ private struct PowerStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.system(size: 16, weight: .semibold))
-            .foregroundStyle(enabled ? Color.white : Color(white: 0.075))
-            .shadow(color: .white.opacity(enabled ? 0.85 : 0), radius: 2)
-            .shadow(color: .white.opacity(enabled ? 0.55 : 0), radius: 5)
-            .animation(reduced ? nil : .easeInOut(duration: 0.48), value: enabled)
+            .foregroundStyle(.white)
             .frame(width: Self.diameter, height: Self.diameter)
             .background(surface)
             .shadow(color: .black.opacity(0.10), radius: 1, y: 1)
@@ -102,20 +101,10 @@ private struct PowerRow: View {
                 .accessibilityValue(state.enabled ? "On" : "Off")
                 .help(label)
         }
+        .padding(.top, 8)
         .padding(.leading, 28)
         .padding(.trailing, 12)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-    }
-}
-
-private final class BatteryPill: NSView {
-    override func draw(_ dirtyRect: NSRect) {
-        let path = NSBezierPath(roundedRect: bounds.insetBy(dx: 0.25, dy: 0.25), xRadius: 11, yRadius: 11)
-        NSColor.labelColor.withAlphaComponent(0.075).setFill()
-        path.fill()
-        NSColor.labelColor.withAlphaComponent(0.12).setStroke()
-        path.lineWidth = 0.5
-        path.stroke()
     }
 }
 
@@ -158,29 +147,22 @@ class MenuApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         artwork.view = canvas
         menu.addItem(artwork)
-        let notice = NSView(frame: NSRect(x: 0, y: 0, width: 180, height: 25))
+        let notice = NSView(frame: NSRect(x: 0, y: 0, width: 180, height: 18))
         notice.autoresizingMask = [.width]
         let icon = batteryIcon
         icon.contentTintColor = .systemOrange.withAlphaComponent(0.85)
         icon.setAccessibilityElement(false)
         warningText.font = .systemFont(ofSize: 10, weight: .medium)
-        warningText.textColor = .labelColor.withAlphaComponent(0.75)
+        warningText.textColor = .secondaryLabelColor
         let caption = NSStackView(views: [icon, warningText])
         caption.orientation = .horizontal
         caption.alignment = .centerY
         caption.spacing = 4
         caption.translatesAutoresizingMaskIntoConstraints = false
-        let pill = BatteryPill()
-        pill.translatesAutoresizingMaskIntoConstraints = false
-        notice.addSubview(pill)
         notice.addSubview(caption)
         NSLayoutConstraint.activate([
             caption.centerXAnchor.constraint(equalTo: notice.centerXAnchor),
             caption.centerYAnchor.constraint(equalTo: notice.centerYAnchor),
-            pill.centerXAnchor.constraint(equalTo: caption.centerXAnchor),
-            pill.centerYAnchor.constraint(equalTo: caption.centerYAnchor),
-            pill.widthAnchor.constraint(equalTo: caption.widthAnchor, constant: 20),
-            pill.heightAnchor.constraint(equalToConstant: 22),
             icon.widthAnchor.constraint(equalToConstant: 15),
             icon.heightAnchor.constraint(equalToConstant: 12)
         ])
@@ -190,7 +172,7 @@ class MenuApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let powerRow = NSMenuItem()
         powerRow.title = "Keep Awake"
         header.sizingOptions = []
-        header.frame = NSRect(x: 0, y: 0, width: 278, height: 64)
+        header.frame = NSRect(x: 0, y: 0, width: 278, height: 54)
         header.autoresizingMask = [.width]
         item.button?.imagePosition = .imageOnly
         powerRow.view = header
@@ -347,7 +329,7 @@ class MenuApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if (startup.state == .on) != state.login { startup.state = state.login ? .on : .off }
         if lastState != state {
             if state.onBattery && warning.isHidden { updateBatteryIcon() }
-            // Keep the laptop pinned to the top and tuck the pill beneath it.
+            // Keep the laptop pinned to the top and tuck the caption beneath it.
             let artworkHeight: CGFloat = state.onBattery ? 101 : 111
             if artworkCanvas.frame.height != artworkHeight {
                 artworkCanvas.setFrameSize(NSSize(width: artworkCanvas.frame.width, height: artworkHeight))
