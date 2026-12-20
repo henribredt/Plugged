@@ -133,7 +133,7 @@ private struct MenuRow: View {
             }
             .font(.system(size: 14))
             .foregroundStyle(.white.opacity(hovered ? 1 : 0.93))
-            .padding(.leading, 7)
+            .padding(.leading, 2)
             .padding(.trailing, 15)
             .frame(height: 34)
             .background(RoundedRectangle(cornerRadius: 8).fill(hovered ? Color.blue : .clear))
@@ -171,12 +171,12 @@ struct MenuView: View {
                     .accessibilityValue(s.enabled ? "On" : "Off")
                     .help(label)
             }
-            .padding(.leading, 28)
-            .padding(.trailing, 22)
-            .frame(height: 90)
+            .padding(.leading, 23)
+            .padding(.trailing, 14)
+            .frame(height: 74)
             .background(Capsule()
                 .fill(Color(red: 0.095, green: 0.105, blue: 0.125)))
-            .padding(.bottom, 10)
+            .padding(.bottom, 7)
             MenuRow(title: "Open at Login", checked: s.login, action: loginToggle)
             if s.installed {
                 MenuRow(title: "Uninstall Power Helper…", action: uninstall)
