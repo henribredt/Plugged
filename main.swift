@@ -434,8 +434,8 @@ class MenuApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
     func install() {
         guard alert("Install Plugged’s power helper?",
-                    "A background service will run as root and use the undocumented pmset disablesleep setting on battery and external power. This can drain your battery, even with the lid closed. It stays active after you quit the menu. Setup also enables Open at Login.",
-                    "Install") else { return }
+                    "This turns on Keep Awake and Open at Login. A root service uses the undocumented pmset disablesleep setting and stays active after you quit the menu. It can drain the battery with the lid closed. Turn it off before packing your Mac away.",
+                    "Install & Enable") else { return }
         let script = """
         set -eu
         export PATH=/usr/bin:/bin:/usr/sbin:/sbin
