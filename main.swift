@@ -108,8 +108,8 @@ private struct PowerRow: View {
         return Text(text)
             .font(.system(size: 9, weight: .semibold, design: .rounded))
             .foregroundStyle(.white.opacity(0.9))
-            // Align the visible capitals, accounting for the rounded font’s bearings.
-            .offset(x: 0.5, y: -0.5)
+            // The two F glyphs give OFF more visual weight at the top left.
+            .offset(x: leading ? 0.5 : 1, y: leading ? -0.5 : 0)
             .frame(width: freeWidth)
             .frame(width: trackWidth, alignment: leading ? .leading : .trailing)
             .mask(Rectangle().offset(x: thumbOffset + direction * trackWidth / 2))
@@ -184,9 +184,7 @@ class MenuApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
     private let menu = NSMenu(title: "Plugged")
     private lazy var startup = SettingButton("Open at Login", target: self, action: #selector(loginToggle))
-    private let warning = NSMenuItem()
     private let batteryIcon = NSImageView()
-    private let warningText = NSTextField(labelWithString: "On battery")
     private let remove = NSMenuItem(title: "Uninstall Power Helper…", action: #selector(uninstall), keyEquivalent: "")
     var installed: Bool { manager.fileExists(atPath: daemon) }
     var enabled: Bool { (try? String(contentsOfFile: flag, encoding: .utf8)) == "1" }
@@ -209,26 +207,15 @@ class MenuApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         artwork.view = canvas
         menu.addItem(artwork)
-        let notice = NSView(frame: NSRect(x: 0, y: 0, width: 180, height: 18))
-        notice.autoresizingMask = [.width]
-        let icon = batteryIcon
-        icon.contentTintColor = .systemOrange.withAlphaComponent(0.85)
-        icon.setAccessibilityElement(false)
-        warningText.font = .systemFont(ofSize: 10, weight: .medium)
-        warningText.textColor = .secondaryLabelColor
-        let caption = NSStackView(views: [icon, warningText])
-        caption.orientation = .horizontal
-        caption.alignment = .centerY
-        caption.spacing = 4
-        caption.translatesAutoresizingMaskIntoConstraints = false
-        notice.addSubview(caption)
-        NSLayoutConstraint.activate([
-            caption.centerXAnchor.constraint(equalTo: notice.centerXAnchor),
-            caption.centerYAnchor.constraint(equalTo: notice.centerYAnchor),
-            icon.widthAnchor.constraint(equalToConstant: 15),
-            icon.heightAnchor.constraint(equalToConstant: 12)
-        ])
-        warning.view = notice
+        batteryIcon.frame = NSRect(x: canvas.bounds.width - 34, y: canvas.bounds.height - 20,
+                                   width: 18, height: 14)
+        batteryIcon.autoresizingMask = [.minXMargin, .minYMargin]
+        batteryIcon.contentTintColor = .systemOrange
+        batteryIcon.toolTip = "On battery"
+        batteryIcon.setAccessibilityElement(true)
+        batteryIcon.setAccessibilityLabel("On battery")
+        batteryIcon.isHidden = true
+        canvas.addSubview(batteryIcon)
 
         let powerRow = NSMenuItem()
         powerRow.title = "Keep Awake"
@@ -238,7 +225,6 @@ class MenuApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
         item.button?.imagePosition = .imageOnly
         powerRow.view = header
         menu.addItem(powerRow)
-        menu.addItem(warning)
         menu.addItem(.separator())
         let loginRow = NSMenuItem()
         loginRow.title = startup.title
@@ -276,13 +262,13 @@ class MenuApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 break
             }
         }
-        batteryIcon.image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)
+        batteryIcon.image = NSImage(systemSymbolName: symbol, accessibilityDescription: "On battery")
     }
 
     func menuWillOpen(_ menu: NSMenu) {
         menuOpen = true
         refresh()
-        if !warning.isHidden { updateBatteryIcon() }
+        if !batteryIcon.isHidden { updateBatteryIcon() }
     }
 
     private var menuTimer: Timer?
@@ -394,8 +380,8 @@ class MenuApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
         updateGlow(active: state.active)
         if (startup.state == .on) != state.login { startup.state = state.login ? .on : .off }
         if lastState != state {
-            if state.onBattery && warning.isHidden { updateBatteryIcon() }
-            warning.isHidden = !state.onBattery
+            if state.onBattery && batteryIcon.isHidden { updateBatteryIcon() }
+            batteryIcon.isHidden = !state.onBattery
             if lastState?.enabled != state.enabled {
                 motion.move(to: state.enabled ? 1 : 0, animated: menuOpen && lastState != nil)
             }
@@ -403,7 +389,7 @@ class MenuApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
             if item.button?.image == nil || (!state.pending && lastState?.active != state.active) {
                 item.button?.image = NSImage(systemSymbolName: state.active ? "bolt.fill" : "bolt", accessibilityDescription: "Plugged")
             }
-            item.button?.setAccessibilityLabel("Plugged — " + state.title)
+            item.button?.setAccessibilityLabel("Plugged — " + state.title + (state.onBattery ? " — On battery" : ""))
             lastState = state
             remove.isHidden = !state.installed
             item.button?.toolTip = "Plugged — " + state.title + (state.onBattery ? " — On battery" : "")
