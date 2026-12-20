@@ -142,30 +142,41 @@ private struct PowerRow: View {
 
     var body: some View {
         let label = state.installed ? "Keep Awake" : "Install Power Helper…"
-        track
-            .frame(width: 78, height: 44)
-            .contentShape(Capsule())
-            .gesture(DragGesture(minimumDistance: 0)
-                .onChanged { value in
-                    guard !state.pending, abs(value.translation.width) >= 4 || motion.dragStart != nil else { return }
-                    let start = motion.dragStart ?? motion.position
-                    motion.dragStart = start
-                    motion.move(to: min(1, max(0, start + value.translation.width / travel)), animated: false)
-                }
-                .onEnded { value in
-                    let dx = value.translation.width
-                    motion.dragStart = nil
-                    guard !state.pending else { return }
-                    motion.move(to: on ? 1 : 0, animated: true)
-                    guard abs(value.translation.height) < 24 else { return }
-                    if abs(dx) < 4 || (abs(dx) >= 9 && (dx > 0) != on) { change() }
-                })
-            .accessibilityRepresentation {
-                Toggle(label, isOn: Binding(get: { on }, set: { if $0 != on { change() } }))
-                    .disabled(state.pending)
+        HStack(spacing: 8) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(state.installed ? "Keep Awake" : "Install Helper")
+                    .font(.system(size: 13, weight: .medium))
+                Text(state.installed ? "Even with the lid closed" : "Enable Keep Awake")
+                    .font(.system(size: 11))
+                    .foregroundStyle(.secondary)
             }
-            .help(state.installed ? state.title + " — " + state.detail : label)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            Spacer(minLength: 0)
+            track
+        }
+        .padding(.horizontal, 16)
+        .frame(height: 44)
+        .contentShape(Rectangle())
+        .gesture(DragGesture(minimumDistance: 0)
+            .onChanged { value in
+                guard !state.pending, abs(value.translation.width) >= 4 || motion.dragStart != nil else { return }
+                let start = motion.dragStart ?? motion.position
+                motion.dragStart = start
+                motion.move(to: min(1, max(0, start + value.translation.width / travel)), animated: false)
+            }
+            .onEnded { value in
+                let dx = value.translation.width
+                motion.dragStart = nil
+                guard !state.pending else { return }
+                motion.move(to: on ? 1 : 0, animated: true)
+                guard abs(value.translation.height) < 24 else { return }
+                if abs(dx) < 4 || (abs(dx) >= 9 && (dx > 0) != on) { change() }
+            })
+        .accessibilityRepresentation {
+            Toggle(label, isOn: Binding(get: { on }, set: { if $0 != on { change() } }))
+                .disabled(state.pending)
+        }
+        .help(state.installed ? state.title + " — " + state.detail : label)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }
 
