@@ -1,5 +1,4 @@
 import Cocoa
-import SwiftUI
 
 let folder = "/Library/Application Support/Plugged"
 let daemon = "/Library/LaunchDaemons/local.plugged.power.plist"
@@ -9,7 +8,8 @@ let login = NSHomeDirectory() + "/Library/LaunchAgents/local.plugged.menu.plist"
 
 class MenuApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
     let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
-    let model = MenuModel()
+    private var lastState: MenuState?
+    private let toggle = NSMenuItem(title: "", action: #selector(change), keyEquivalent: "")
     private let menu = NSMenu(title: "Plugged")
     private let startup = NSMenuItem(title: "Open at Login", action: #selector(loginToggle), keyEquivalent: "")
     private let remove = NSMenuItem(title: "Uninstall Power Helper…", action: #selector(uninstall), keyEquivalent: "")
@@ -18,21 +18,12 @@ class MenuApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     func applicationDidFinishLaunching(_ note: Notification) {
         menu.delegate = self
-        let header = NSMenuItem()
-        let host = NSHostingView(rootView: MenuHeader(model: model) { [weak self] in
-            // End AppKit's tracking loop before presenting a confirmation alert.
-            self?.menu.cancelTracking()
-            DispatchQueue.main.async { self?.change() }
-        })
-        let size = host.fittingSize
-        host.sizingOptions = []
-        host.frame = NSRect(origin: .zero, size: size)
-        host.autoresizingMask = [.width]
-        header.view = host
-        menu.addItem(header)
+        toggle.target = self
+        menu.addItem(toggle)
         startup.target = self
         remove.target = self
         menu.addItem(startup)
+        menu.addItem(.separator())
         menu.addItem(remove)
         menu.addItem(withTitle: "Quit Menu Only", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q").target = NSApp
         item.menu = menu
@@ -47,11 +38,6 @@ class MenuApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     func menuWillOpen(_ menu: NSMenu) {
         refresh()
-        model.visible = true
-    }
-
-    func menuDidClose(_ menu: NSMenu) {
-        model.visible = false
     }
 
     func refresh() {
@@ -61,8 +47,11 @@ class MenuApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
                                    login: manager.fileExists(atPath: login),
                                    status: (try? String(contentsOfFile: path, encoding: .utf8)) ?? "",
                                    age: -stamp.timeIntervalSinceNow)
-        if model.state != state || item.button?.image == nil {
-            model.state = state
+        if lastState != state || item.button?.image == nil {
+            lastState = state
+            toggle.title = state.installed ? "Stay Awake When Plugged In" : "Install Power Helper…"
+            toggle.state = state.enabled ? .on : .off
+            toggle.toolTip = state.title + " — " + state.detail
             startup.state = state.login ? .on : .off
             remove.isHidden = !state.installed
             item.button?.image = NSImage(systemSymbolName: state.symbol, accessibilityDescription: "Plugged")

@@ -12,7 +12,7 @@ It’s also handy for a home development server, a long Xcode build, or a media 
 
 ## What you’ll see
 
-Click Plugged in the menu bar to open the native macOS menu. Use the glass power button to turn Keep Awake on or off. The bolt on the laptop lights up only when the helper confirms that sleep is disabled on AC power. Its glow pulses gently while the menu is open and stays steady with Reduce Motion enabled. Give it a few seconds after connecting or disconnecting power. The display can turn off and the screen can lock independently.
+Click Plugged in the menu bar and choose **Stay Awake When Plugged In** to toggle the setting. A checkmark means the rule is enabled. The filled bolt in the menu bar means the helper has confirmed that sleep is disabled on AC power. Give it a few seconds after connecting or disconnecting power. The display can turn off and the screen can lock independently.
 
 | Menu item | Effect |
 | --- | --- |
@@ -27,7 +27,7 @@ You’ll need Xcode 26 or later, Python 3 and an administrator account. The proj
 1. Download the [source](https://github.com/henribredt/Plugged/archive/refs/heads/main.zip) or clone this repository. Open `Plugged.xcodeproj` and select **Plugged → My Mac**.
 2. Choose **Product → Build**. Find `Plugged.app` under **Products**, reveal it in Finder and copy it to **Applications** before launching. The login item remembers that location.
 3. Open Plugged. Review the helper prompt and approve the macOS administrator dialog if you want to proceed. Setup enables both the power rule and Open at Login.
-4. With the charger connected, wait for **Keep Awake is on**. Test from another device while you’re still near the Mac. Close the lid, disconnect Screen Sharing, wait a minute and reconnect.
+4. With the charger connected, wait for the filled bolt in the menu bar. Test from another device while you’re still near the Mac. Close the lid, disconnect Screen Sharing, wait a minute and reconnect.
 5. Open the lid and unplug the charger. Check for **On battery** before relying on it away from home.
 
 For a command-line build, run these from the repository root with Xcode selected.
