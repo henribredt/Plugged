@@ -50,70 +50,80 @@ final class SettingButton: NSButton {
     }
 }
 
-private struct PowerStyle: ButtonStyle {
-    static let diameter: CGFloat = 34
-    let enabled: Bool
-    @Environment(\.accessibilityReduceMotion) private var reduced
-
-    @ViewBuilder private var surface: some View {
-        let colors: [Color] = enabled
-            ? [.white.opacity(0.98), Color(white: 0.93).opacity(0.94), Color(white: 0.86).opacity(0.95)]
-            : [Color(white: 0.36), Color(white: 0.24), Color(white: 0.18)]
-        let disc = Circle().fill(LinearGradient(colors: colors, startPoint: .topLeading, endPoint: .bottomTrailing))
-        if #available(macOS 26, *) {
-            disc.glassEffect(.regular.tint(enabled ? .white.opacity(0.24) : .black.opacity(0.12)).interactive(), in: Circle())
-                .overlay {
-                    if enabled {
-                        Circle().strokeBorder(
-                            LinearGradient(colors: [.white.opacity(0.88), .clear, .white.opacity(0.48)],
-                                           startPoint: .topLeading, endPoint: .bottomTrailing),
-                            lineWidth: 0.8
-                        )
-                    }
-                }
-        } else {
-            disc.overlay(Circle().strokeBorder(LinearGradient(colors: [.white.opacity(0.8), .clear, .white.opacity(0.35)], startPoint: .top, endPoint: .bottom)))
-        }
-    }
-
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .font(.system(size: 16, weight: .semibold))
-            .foregroundStyle(enabled ? Color(white: 0.12) : .white)
-            .frame(width: Self.diameter, height: Self.diameter)
-            .background(surface)
-            .shadow(color: .black.opacity(0.10), radius: 1, y: 1)
-            .frame(width: 44, height: 44)
-            .contentShape(Circle())
-            .scaleEffect(configuration.isPressed && !reduced ? 0.94 : 1)
-            .animation(reduced ? nil : .easeOut(duration: 0.13), value: configuration.isPressed)
-    }
-}
-
 private struct PowerRow: View {
     let state: MenuState
     let change: () -> Void
+    @Environment(\.accessibilityReduceMotion) private var reduced
+    @GestureState private var drag: CGFloat = 0
+
+    private var on: Bool { state.enabled }
+    private var travel: CGFloat { min(20, max(-20, (on ? 20 : -20) + drag)) }
+
+    @ViewBuilder private var thumb: some View {
+        let disc = Circle().fill(LinearGradient(
+            colors: [.white.opacity(0.94), Color(white: 0.79).opacity(0.92), .white.opacity(0.85)],
+            startPoint: .topLeading, endPoint: .bottomTrailing))
+        if #available(macOS 26, *) {
+            disc.glassEffect(.regular.tint(.white.opacity(0.18)).interactive(), in: Circle())
+        } else {
+            disc
+        }
+    }
+
+    private var track: some View {
+        ZStack {
+            Capsule().fill(LinearGradient(
+                colors: on ? [Color(white: 0.52), Color(white: 0.30)] : [Color(white: 0.07), Color(white: 0.18)],
+                startPoint: .top, endPoint: .bottom))
+            Capsule().strokeBorder(LinearGradient(colors: [.white.opacity(0.12), .white.opacity(0.36)],
+                                                  startPoint: .top, endPoint: .bottom), lineWidth: 0.75)
+            Image(systemName: "sparkles")
+                .font(.system(size: 15))
+                .foregroundStyle(.white.opacity(0.68))
+                .offset(x: 18)
+                .opacity(on ? 0 : 1)
+            Image(systemName: "cloud.fill")
+                .font(.system(size: 16))
+                .foregroundStyle(.white.opacity(0.85))
+                .offset(x: -18)
+                .opacity(on ? 1 : 0)
+            thumb
+                .overlay(Circle().strokeBorder(.white.opacity(0.7), lineWidth: 0.7))
+                .frame(width: 32, height: 32)
+                .shadow(color: .black.opacity(0.35), radius: 2, y: 1)
+                .overlay {
+                    ZStack {
+                        Image(systemName: "moon.fill").opacity(on ? 0 : 1)
+                        Image(systemName: "sun.max.fill").opacity(on ? 1 : 0)
+                    }
+                    .font(.system(size: 17, weight: .medium))
+                    .foregroundStyle(Color(white: 0.12))
+                    .rotationEffect(.degrees(reduced ? 0 : Double(travel - (on ? 20 : -20))))
+                }
+                .offset(x: travel)
+        }
+        .frame(width: 78, height: 38)
+        .animation(reduced ? nil : .spring(response: 0.35, dampingFraction: 0.8), value: on)
+    }
 
     var body: some View {
-        let label = state.installed ? (state.enabled ? "Turn Keep Awake off" : "Turn Keep Awake on") : "Install Power Helper…"
-        HStack(spacing: 5) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(state.title).font(Font(NSFont.menuFont(ofSize: 0)))
-                Text(state.detail).font(.system(size: 11)).foregroundStyle(.secondary)
-                    .lineLimit(2).fixedSize(horizontal: false, vertical: true)
+        let label = state.installed ? "Keep Awake" : "Install Power Helper…"
+        track
+            .frame(width: 84, height: 44)
+            .contentShape(Capsule())
+            .gesture(DragGesture(minimumDistance: 0)
+                .updating($drag) { value, offset, _ in offset = value.translation.width }
+                .onEnded { value in
+                    let dx = value.translation.width
+                    guard !state.pending, abs(value.translation.height) < 24 else { return }
+                    if abs(dx) < 4 || (abs(dx) >= 12 && (dx > 0) != on) { change() }
+                })
+            .accessibilityRepresentation {
+                Toggle(label, isOn: Binding(get: { on }, set: { if $0 != on { change() } }))
+                    .disabled(state.pending)
             }
-            Spacer(minLength: 0)
-            Button(action: change) { Image(systemName: "power") }
-                .buttonStyle(PowerStyle(enabled: state.active))
-                .disabled(state.pending)
-                .accessibilityLabel(label)
-                .accessibilityValue(state.enabled ? "On" : "Off")
-                .help(label)
-        }
-        .padding(.top, 8)
-        .padding(.leading, 16)
-        .padding(.trailing, 12)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .help(state.installed ? state.title + " — " + state.detail : label)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }
 
@@ -181,7 +191,7 @@ class MenuApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let powerRow = NSMenuItem()
         powerRow.title = "Keep Awake"
         header.sizingOptions = []
-        header.frame = NSRect(x: 0, y: 0, width: 278, height: 54)
+        header.frame = NSRect(x: 0, y: 0, width: 248, height: 60)
         header.autoresizingMask = [.width]
         item.button?.imagePosition = .imageOnly
         powerRow.view = header
