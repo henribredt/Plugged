@@ -1,18 +1,32 @@
-![Close your MacBook. Keep agents running. Plugged’s menu shows Keep Awake switched on.](docs/plugged.png)
+![Plugged keeps your Mac awake with the lid closed. Run an AI coding agent on your Mac and check in from your phone.](docs/plugged.png)
 
 # Plugged
 
-Start a coding agent on your MacBook, disconnect from Screen Sharing, and come back to a running machine. **Plugged keeps macOS awake with the lid closed**, even without an external display.
+**Plugged is a Mac menu bar app that keeps your MacBook awake when you close the lid.** Normally, closing the lid puts your Mac to sleep. Work running on it pauses, and your Mac can appear offline when you try to connect from another device.
 
-I built it after my spare MacBook went to sleep every time I ended a remote session. Plugged works at the system level, so it needs no agent integrations. It also works for long builds, local models, and development servers.
+Turn on **Keep Awake** and leave your MacBook on your desk with the lid closed. Your apps can keep working without an external monitor or an open Screen Sharing window.
 
-[Install](#install) · [How it works](#how-it-works) · [Remove Plugged](#remove-plugged) · [MIT license](LICENSE)
+[Install Plugged](#install) · [How it works](#how-it-works) · [Before you close the lid](#before-you-close-the-lid)
+
+## Work from your phone while your Mac stays home
+
+Imagine you ask an AI coding agent to fix a bug and run the tests. You need to leave before it finishes. With Plugged on, you can close the lid and take just your phone.
+
+If your agent supports remote control, use its mobile app to check the test results, answer a question, or ask it to try another fix. The agent still has your project files and development tools on the Mac.
+
+**Your remote app provides the connection. Plugged keeps the Mac awake.** Set up remote access first and leave your Mac connected to the internet. Plugged works with any agent that runs on your Mac, without a separate integration.
+
+## Other reasons to keep the lid closed
+
+- **Use a spare MacBook as a remote workstation.** End a Screen Sharing session and reconnect later from another computer. This is why I built Plugged. My spare Mac kept falling asleep as soon as I disconnected.
+- **Let a long job finish.** Close the lid while Xcode builds an app, a test suite runs, or a video exports.
+- **Run a home server.** Leave a local AI model, development server, or media library available to other devices on your network.
 
 ## How it works
 
-Turn on **Keep Awake** in the menu bar. A small background helper changes the Mac’s sleep setting. The lightning bolt lights up when macOS confirms the change. The display can still turn off and the screen can lock.
+Click the lightning bolt in the menu bar and turn on **Keep Awake**. A background helper changes the Mac’s sleep setting. The bolt lights up when macOS confirms the change. The display can still turn off and the screen can lock. Switch it off to restore normal sleep.
 
-Plugged keeps the computer awake. Your agent still needs to run independently of the connection you close. For a terminal agent over SSH, use a persistent session such as `tmux`. Set up remote access separately. Plugged doesn’t open network ports or restart jobs after a reboot.
+If you run an agent in a remote terminal over SSH, use a persistent session such as `tmux` so it survives a disconnect. Plugged doesn’t open network ports, sign you in, or restart jobs after a reboot.
 
 ## Before you close the lid
 
@@ -39,7 +53,7 @@ sh Build.command
 
 The app is built and signed locally on your Mac. It isn’t notarized. If macOS blocks a downloaded copy, review [Apple’s guidance](https://support.apple.com/en-us/102445).
 
-**Test before leaving home.** With the charger connected and the bolt lit, close the lid, disconnect Screen Sharing, wait a minute, then reconnect from another device. Confirm that your job made progress.
+**Try it before you leave.** Connect the charger, turn on Keep Awake, and start a task on your Mac. Close the lid and disconnect Screen Sharing if you’re using it. After a minute, open your agent’s remote app on your phone and check that the task is progressing. To test access away from home, use mobile data instead of your home Wi-Fi.
 
 ## Remove Plugged
 
