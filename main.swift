@@ -1,5 +1,6 @@
 import Cocoa
 import IOKit
+import IOKit.ps
 import SwiftUI
 
 let folder = "/Library/Application Support/Plugged"
@@ -50,17 +51,17 @@ final class SettingButton: NSButton {
 }
 
 private struct PowerStyle: ButtonStyle {
-    static let diameter: CGFloat = 36
+    static let diameter: CGFloat = 34
     let enabled: Bool
     @Environment(\.accessibilityReduceMotion) private var reduced
 
     @ViewBuilder private var surface: some View {
         let colors: [Color] = enabled
             ? [Color(red: 0.32, green: 0.70, blue: 1), .blue, Color(red: 0.03, green: 0.31, blue: 0.82)]
-            : [.gray, Color(white: 0.32), Color(white: 0.22)]
+            : [Color(white: 0.47), Color(white: 0.37), Color(white: 0.30)]
         let disc = Circle().fill(LinearGradient(colors: colors, startPoint: .topLeading, endPoint: .bottomTrailing))
         if #available(macOS 26, *) {
-            disc.glassEffect(.regular.tint(enabled ? .blue.opacity(0.45) : .gray.opacity(0.25)).interactive(), in: Circle())
+            disc.glassEffect(.regular.tint(enabled ? .blue.opacity(0.45) : .gray.opacity(0.15)).interactive(), in: Circle())
         } else {
             disc.overlay(Circle().strokeBorder(LinearGradient(colors: [.white.opacity(0.8), .clear, .white.opacity(0.35)], startPoint: .top, endPoint: .bottom)))
         }
@@ -68,7 +69,7 @@ private struct PowerStyle: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.system(size: 17, weight: .semibold))
+            .font(.system(size: 16, weight: .semibold))
             .foregroundStyle(.white)
             .frame(width: Self.diameter, height: Self.diameter)
             .background(surface)
@@ -100,7 +101,7 @@ private struct PowerRow: View {
                 .accessibilityValue(state.enabled ? "On" : "Off")
                 .help(label)
         }
-        .padding(.leading, 16)
+        .padding(.leading, 28)
         .padding(.trailing, 12)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
@@ -119,6 +120,7 @@ class MenuApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let menu = NSMenu(title: "Plugged")
     private lazy var startup = SettingButton("Open at Login", target: self, action: #selector(loginToggle))
     private let warning = NSMenuItem()
+    private let batteryIcon = NSImageView()
     private let warningText = NSTextField(labelWithString: "")
     private let remove = NSMenuItem(title: "Uninstall Power Helper…", action: #selector(uninstall), keyEquivalent: "")
     var installed: Bool { manager.fileExists(atPath: daemon) }
@@ -127,14 +129,19 @@ class MenuApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
     func applicationDidFinishLaunching(_ note: Notification) {
         menu.delegate = self
         let artwork = NSMenuItem()
-        let canvas = NSView(frame: NSRect(x: 0, y: 0, width: 180, height: 94))
+        let canvas = NSView(frame: NSRect(x: 0, y: 0, width: 180, height: 111))
         canvas.autoresizingMask = [.width]
         let laptop = NSImageView()
         laptop.image = NSImage(named: "Inactive")
         glow.image = NSImage(named: "Awake")
         glow.wantsLayer = true
+        let halo = NSShadow()
+        halo.shadowColor = NSColor.systemBlue.withAlphaComponent(0.24)
+        halo.shadowBlurRadius = 13
+        halo.shadowOffset = .zero
+        glow.shadow = halo
         for image in [laptop, glow] {
-            image.frame = NSRect(x: 10, y: -33, width: 160, height: 160)
+            image.frame = NSRect(x: 10, y: -27, width: 160, height: 160)
             image.autoresizingMask = [.minXMargin, .maxXMargin]
             image.imageScaling = .scaleProportionallyUpOrDown
             image.setAccessibilityElement(false)
@@ -144,10 +151,10 @@ class MenuApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(artwork)
         let notice = NSView(frame: NSRect(x: 0, y: 0, width: 180, height: 18))
         notice.autoresizingMask = [.width]
-        let icon = NSImageView()
-        icon.image = NSImage(systemSymbolName: "exclamationmark.triangle.fill", accessibilityDescription: "Warning")
-        icon.contentTintColor = .systemOrange
-        warningText.font = .systemFont(ofSize: 11, weight: .medium)
+        let icon = batteryIcon
+        icon.contentTintColor = .systemOrange.withAlphaComponent(0.85)
+        icon.setAccessibilityElement(false)
+        warningText.font = .systemFont(ofSize: 10, weight: .medium)
         warningText.textColor = .secondaryLabelColor
         let caption = NSStackView(views: [icon, warningText])
         caption.orientation = .horizontal
@@ -158,7 +165,7 @@ class MenuApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
         NSLayoutConstraint.activate([
             caption.centerXAnchor.constraint(equalTo: notice.centerXAnchor),
             caption.centerYAnchor.constraint(equalTo: notice.centerYAnchor),
-            icon.widthAnchor.constraint(equalToConstant: 12),
+            icon.widthAnchor.constraint(equalToConstant: 15),
             icon.heightAnchor.constraint(equalToConstant: 12)
         ])
         warning.view = notice
@@ -167,7 +174,7 @@ class MenuApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let powerRow = NSMenuItem()
         powerRow.title = "Keep Awake"
         header.sizingOptions = []
-        header.frame = NSRect(x: 0, y: 0, width: 278, height: 56)
+        header.frame = NSRect(x: 0, y: 0, width: 278, height: 64)
         header.autoresizingMask = [.width]
         item.button?.imagePosition = .imageOnly
         powerRow.view = header
@@ -193,8 +200,26 @@ class MenuApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
     }
 
+    private func updateBatteryIcon() {
+        var symbol = "battery.50percent"
+        if let snapshot = IOPSCopyPowerSourcesInfo()?.takeRetainedValue(),
+           let sources = IOPSCopyPowerSourcesList(snapshot)?.takeRetainedValue() as? [CFTypeRef] {
+            for source in sources {
+                guard let info = IOPSGetPowerSourceDescription(snapshot, source)?.takeUnretainedValue() as? [String: Any],
+                      info[kIOPSTypeKey] as? String == kIOPSInternalBatteryType,
+                      let charge = info[kIOPSCurrentCapacityKey] as? Int,
+                      let capacity = info[kIOPSMaxCapacityKey] as? Int, capacity > 0 else { continue }
+                let level = min(4, max(0, Int((4 * Double(charge) / Double(capacity)).rounded())))
+                symbol = "battery.\(level * 25)percent"
+                break
+            }
+        }
+        batteryIcon.image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)
+    }
+
     func menuWillOpen(_ menu: NSMenu) {
         menuOpen = true
+        updateBatteryIcon()
         refresh()
     }
 
@@ -291,6 +316,7 @@ class MenuApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if (startup.state == .on) != state.login { startup.state = state.login ? .on : .off }
         if lastState != state {
             warningText.stringValue = batterySupported ? "On battery" : "On battery · Update helper"
+            if state.onBattery && warning.isHidden && menuOpen { updateBatteryIcon() }
             warning.isHidden = !state.onBattery
             header.rootView = powerRow(for: state)
             if item.button?.image == nil || (!state.pending && lastState?.active != state.active) {
