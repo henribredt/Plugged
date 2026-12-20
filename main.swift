@@ -57,7 +57,7 @@ private struct PowerRow: View {
     @GestureState private var drag: CGFloat = 0
 
     private var on: Bool { state.enabled }
-    private var travel: CGFloat { min(20, max(-20, (on ? 20 : -20) + drag)) }
+    private var travel: CGFloat { min(14, max(-14, (on ? 14 : -14) + drag)) }
 
     @ViewBuilder private var thumb: some View {
         let disc = Circle().fill(LinearGradient(
@@ -77,46 +77,32 @@ private struct PowerRow: View {
                 startPoint: .top, endPoint: .bottom))
             Capsule().strokeBorder(LinearGradient(colors: [.white.opacity(0.12), .white.opacity(0.36)],
                                                   startPoint: .top, endPoint: .bottom), lineWidth: 0.75)
-            Image(systemName: "sparkles")
-                .font(.system(size: 15))
-                .foregroundStyle(.white.opacity(0.68))
-                .offset(x: 18)
-                .opacity(on ? 0 : 1)
-            Image(systemName: "cloud.fill")
-                .font(.system(size: 16))
-                .foregroundStyle(.white.opacity(0.85))
-                .offset(x: -18)
-                .opacity(on ? 1 : 0)
             thumb
                 .overlay(Circle().strokeBorder(.white.opacity(0.7), lineWidth: 0.7))
-                .frame(width: 32, height: 32)
+                .frame(width: 25, height: 25)
                 .shadow(color: .black.opacity(0.35), radius: 2, y: 1)
                 .overlay {
-                    ZStack {
-                        Image(systemName: "moon.fill").opacity(on ? 0 : 1)
-                        Image(systemName: "sun.max.fill").opacity(on ? 1 : 0)
-                    }
-                    .font(.system(size: 17, weight: .medium))
-                    .foregroundStyle(Color(white: 0.12))
-                    .rotationEffect(.degrees(reduced ? 0 : Double(travel - (on ? 20 : -20))))
+                    Image(systemName: "power")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(Color(white: on ? 0.10 : 0.32))
                 }
                 .offset(x: travel)
         }
-        .frame(width: 78, height: 38)
+        .frame(width: 58, height: 30)
         .animation(reduced ? nil : .spring(response: 0.35, dampingFraction: 0.8), value: on)
     }
 
     var body: some View {
         let label = state.installed ? "Keep Awake" : "Install Power Helper…"
         track
-            .frame(width: 84, height: 44)
+            .frame(width: 66, height: 44)
             .contentShape(Capsule())
             .gesture(DragGesture(minimumDistance: 0)
                 .updating($drag) { value, offset, _ in offset = value.translation.width }
                 .onEnded { value in
                     let dx = value.translation.width
                     guard !state.pending, abs(value.translation.height) < 24 else { return }
-                    if abs(dx) < 4 || (abs(dx) >= 12 && (dx > 0) != on) { change() }
+                    if abs(dx) < 4 || (abs(dx) >= 9 && (dx > 0) != on) { change() }
                 })
             .accessibilityRepresentation {
                 Toggle(label, isOn: Binding(get: { on }, set: { if $0 != on { change() } }))
@@ -140,7 +126,6 @@ class MenuApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
     private let menu = NSMenu(title: "Plugged")
     private lazy var startup = SettingButton("Open at Login", target: self, action: #selector(loginToggle))
-    private let artworkCanvas = NSView(frame: NSRect(x: 0, y: 0, width: 180, height: 111))
     private let warning = NSMenuItem()
     private let batteryIcon = NSImageView()
     private let warningText = NSTextField(labelWithString: "On battery")
@@ -151,14 +136,14 @@ class MenuApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
     func applicationDidFinishLaunching(_ note: Notification) {
         menu.delegate = self
         let artwork = NSMenuItem()
-        let canvas = artworkCanvas
+        let canvas = NSView(frame: NSRect(x: 0, y: 0, width: 180, height: 101))
         canvas.autoresizingMask = [.width]
         let laptop = NSImageView()
         laptop.image = NSImage(named: "Inactive")
         glow.image = NSImage(named: "Awake")
         glow.wantsLayer = true
         for image in [laptop, glow] {
-            image.frame = NSRect(x: 10, y: -27, width: 160, height: 160)
+            image.frame = NSRect(x: 10, y: -37, width: 160, height: 160)
             image.autoresizingMask = [.minXMargin, .maxXMargin, .minYMargin]
             image.imageScaling = .scaleProportionallyUpOrDown
             image.setAccessibilityElement(false)
@@ -191,7 +176,7 @@ class MenuApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let powerRow = NSMenuItem()
         powerRow.title = "Keep Awake"
         header.sizingOptions = []
-        header.frame = NSRect(x: 0, y: 0, width: 248, height: 60)
+        header.frame = NSRect(x: 0, y: 0, width: 248, height: 46)
         header.autoresizingMask = [.width]
         item.button?.imagePosition = .imageOnly
         powerRow.view = header
@@ -350,11 +335,6 @@ class MenuApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if (startup.state == .on) != state.login { startup.state = state.login ? .on : .off }
         if lastState != state {
             if state.onBattery && warning.isHidden { updateBatteryIcon() }
-            // Keep the laptop pinned to the top and tuck the caption beneath it.
-            let artworkHeight: CGFloat = state.onBattery ? 101 : 111
-            if artworkCanvas.frame.height != artworkHeight {
-                artworkCanvas.setFrameSize(NSSize(width: artworkCanvas.frame.width, height: artworkHeight))
-            }
             warning.isHidden = !state.onBattery
             header.rootView = powerRow(for: state)
             if item.button?.image == nil || (!state.pending && lastState?.active != state.active) {
