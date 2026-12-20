@@ -6,14 +6,55 @@ let manager = FileManager.default
 let flag = folder + "/enabled"
 let login = NSHomeDirectory() + "/Library/LaunchAgents/local.plugged.menu.plist"
 
+// A button inside a menu item handles the click without ending menu tracking.
+final class SettingButton: NSButton {
+    init(_ label: String, target: AnyObject, action: Selector) {
+        super.init(frame: NSRect(x: 0, y: 0, width: 230, height: 24))
+        title = label
+        self.target = target
+        self.action = action
+        setButtonType(.switch)
+        isBordered = false
+        font = .menuFont(ofSize: 0)
+        autoresizingMask = [.width]
+        setAccessibilityLabel(label)
+        addTrackingArea(NSTrackingArea(rect: .zero, options: [.inVisibleRect, .mouseEnteredAndExited, .activeAlways], owner: self))
+    }
+
+    required init?(coder: NSCoder) { fatalError() }
+
+    private var hovered = false { didSet { needsDisplay = true } }
+    override func mouseEntered(with event: NSEvent) { hovered = true }
+    override func mouseExited(with event: NSEvent) { hovered = false }
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        hovered = false
+    }
+
+    override func draw(_ dirtyRect: NSRect) {
+        let selected = hovered || isHighlighted || enclosingMenuItem?.isHighlighted == true
+        if selected {
+            NSColor.selectedContentBackgroundColor.setFill()
+            NSBezierPath(roundedRect: bounds.insetBy(dx: 2, dy: 0), xRadius: 8, yRadius: 8).fill()
+        }
+        let color = selected ? NSColor.selectedMenuItemTextColor : NSColor.labelColor
+        let attrs: [NSAttributedString.Key: Any] = [.font: font!, .foregroundColor: color]
+        let y = round((bounds.height - title.size(withAttributes: attrs).height) / 2)
+        title.draw(at: NSPoint(x: 28, y: y), withAttributes: attrs)
+        if state == .on {
+            "✓".draw(at: NSPoint(x: 11, y: y), withAttributes: attrs)
+        }
+    }
+}
+
 class MenuApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
-    let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+    let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
     private let glow = NSImageView()
     private var menuOpen = false
     private var lastState: MenuState?
-    private let toggle = NSMenuItem(title: "", action: #selector(change), keyEquivalent: "")
+    private lazy var toggle = SettingButton("Stay Awake When Plugged In", target: self, action: #selector(change))
     private let menu = NSMenu(title: "Plugged")
-    private let startup = NSMenuItem(title: "Open at Login", action: #selector(changeLoginSetting), keyEquivalent: "")
+    private lazy var startup = SettingButton("Open at Login", target: self, action: #selector(loginToggle))
     private let remove = NSMenuItem(title: "Uninstall Power Helper…", action: #selector(uninstall), keyEquivalent: "")
     var installed: Bool { manager.fileExists(atPath: daemon) }
     var enabled: Bool { (try? String(contentsOfFile: flag, encoding: .utf8)) == "1" }
@@ -36,14 +77,21 @@ class MenuApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         artwork.view = canvas
         menu.addItem(artwork)
-        toggle.target = self
-        menu.addItem(toggle)
-        startup.target = self
+        let powerRow = NSMenuItem()
+        powerRow.title = toggle.title
+        powerRow.view = toggle
+        menu.addItem(powerRow)
+        let loginRow = NSMenuItem()
+        loginRow.title = startup.title
+        loginRow.view = startup
+        menu.addItem(loginRow)
         remove.target = self
-        menu.addItem(startup)
         menu.addItem(.separator())
+        remove.indentationLevel = 1
         menu.addItem(remove)
-        menu.addItem(withTitle: "Quit Menu Only", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q").target = NSApp
+        let quit = menu.addItem(withTitle: "Quit Menu Only", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        quit.target = NSApp
+        quit.indentationLevel = 1
         item.menu = menu
         refresh()
         let timer = Timer(timeInterval: 2, repeats: true) { [weak self] _ in self?.refresh() }
@@ -57,9 +105,16 @@ class MenuApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
     func menuWillOpen(_ menu: NSMenu) {
         menuOpen = true
         refresh()
+        let timer = Timer(timeInterval: 0.25, repeats: true) { [weak self] _ in self?.refresh() }
+        RunLoop.main.add(timer, forMode: .eventTracking)
+        menuTimer = timer
     }
 
+    private var menuTimer: Timer?
+
     func menuDidClose(_ menu: NSMenu) {
+        menuTimer?.invalidate()
+        menuTimer = nil
         menuOpen = false
         glow.layer?.removeAnimation(forKey: "pulse")
     }
@@ -90,19 +145,24 @@ class MenuApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
                                    status: (try? String(contentsOfFile: path, encoding: .utf8)) ?? "",
                                    age: -stamp.timeIntervalSinceNow)
         updateGlow(active: state.active)
+        if (toggle.state == .on) != state.enabled { toggle.state = state.enabled ? .on : .off }
+        if (startup.state == .on) != state.login { startup.state = state.login ? .on : .off }
         if lastState != state || item.button?.image == nil {
+            if lastState?.active != state.active || item.button?.image == nil {
+                item.button?.image = NSImage(systemSymbolName: state.active ? "bolt.fill" : "bolt", accessibilityDescription: "Plugged")
+            }
             lastState = state
             toggle.title = state.installed ? "Stay Awake When Plugged In" : "Install Power Helper…"
-            toggle.state = state.enabled ? .on : .off
+            toggle.setAccessibilityLabel(toggle.title)
+            if state.pending { toggle.title = state.title }
             toggle.toolTip = state.title + " — " + state.detail
-            startup.state = state.login ? .on : .off
             remove.isHidden = !state.installed
-            item.button?.image = NSImage(systemSymbolName: state.symbol, accessibilityDescription: "Plugged")
             item.button?.toolTip = "Plugged — " + state.title
         }
     }
 
     func alert(_ title:String,_ detail:String, _ confirm:String? = nil) -> Bool {
+        if menuOpen { menu.cancelTracking() }
         NSApp.activate(ignoringOtherApps:true)
         let a = NSAlert()
         a.messageText = title
@@ -154,28 +214,13 @@ class MenuApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
         refresh()
     }
     @objc func change() {
-        guard installed else { install(); return }
+        guard installed else { menu.cancelTracking(); install(); return }
         do { try (enabled ? "0":"1").write(toFile:flag,atomically:false,encoding:.utf8) }
         catch { _ = alert("Couldn’t change sleep mode",error.localizedDescription) }
         refresh()
-        restoreMenu()
     }
 
-    @objc private func changeLoginSetting() {
-        loginToggle()
-        restoreMenu()
-    }
-
-    // Standard menu items finish tracking on selection. Wait until AppKit
-    // returns to the main run loop before presenting the updated checkmarks.
-    private func restoreMenu() {
-        DispatchQueue.main.async { [weak self] in
-            guard let self, !self.menuOpen else { return }
-            self.item.button?.performClick(nil)
-        }
-    }
-
-    private func loginToggle() {
+    @objc private func loginToggle() {
         do {
             if manager.fileExists(atPath:login) { try manager.removeItem(atPath:login) }
             else {
