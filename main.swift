@@ -75,9 +75,11 @@ class MenuApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let glow = NSImageView()
     private var menuOpen = false
     private var lastState: MenuState?
-    private lazy var toggle = SettingButton("Stay Awake When Plugged In", target: self, action: #selector(change))
+    private lazy var toggle = SettingButton("Keep Awake", target: self, action: #selector(change))
     private let menu = NSMenu(title: "Plugged")
     private lazy var startup = SettingButton("Open at Login", target: self, action: #selector(loginToggle))
+    private let warning = NSMenuItem()
+    private let warningText = NSTextField(labelWithString: "")
     private let remove = NSMenuItem(title: "Uninstall Power Helper…", action: #selector(uninstall), keyEquivalent: "")
     var installed: Bool { manager.fileExists(atPath: daemon) }
     var enabled: Bool { (try? String(contentsOfFile: flag, encoding: .utf8)) == "1" }
@@ -117,6 +119,19 @@ class MenuApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
         toggle.addSubview(progress)
         powerRow.view = toggle
         menu.addItem(powerRow)
+        let notice = NSView(frame: NSRect(x: 0, y: 0, width: 230, height: 23))
+        notice.autoresizingMask = [.width]
+        let icon = NSImageView(frame: NSRect(x: 9, y: 5, width: 14, height: 14))
+        icon.image = NSImage(systemSymbolName: "exclamationmark.triangle.fill", accessibilityDescription: "Warning")
+        icon.contentTintColor = .systemOrange
+        notice.addSubview(icon)
+        warningText.font = .systemFont(ofSize: 12)
+        warningText.textColor = .secondaryLabelColor
+        warningText.frame = NSRect(x: 28, y: 4, width: 196, height: 16)
+        warningText.autoresizingMask = [.width]
+        notice.addSubview(warningText)
+        warning.view = notice
+        menu.addItem(warning)
         menu.addItem(.separator())
         let loginRow = NSMenuItem()
         loginRow.title = startup.title
@@ -145,20 +160,23 @@ class MenuApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     private var menuTimer: Timer?
 
-    private func updatePolling(fast: Bool) {
-        if fast && menuTimer == nil {
-            let timer = Timer(timeInterval: 0.25, repeats: true) { [weak self] _ in self?.refresh() }
+    private func updatePolling(pending: Bool) {
+        let interval: TimeInterval = pending ? 0.08 : 0.25
+        if menuOpen || pending {
+            guard menuTimer?.timeInterval != interval else { return }
+            menuTimer?.invalidate()
+            let timer = Timer(timeInterval: interval, repeats: true) { [weak self] _ in self?.refresh() }
             RunLoop.main.add(timer, forMode: .common)
             menuTimer = timer
-        } else if !fast {
+        } else {
             menuTimer?.invalidate()
             menuTimer = nil
         }
     }
 
     func menuDidClose(_ menu: NSMenu) {
-        updatePolling(fast: lastState?.pending == true)
         menuOpen = false
+        updatePolling(pending: lastState?.pending == true)
         progress.show(false)
         glow.layer?.removeAnimation(forKey: "pulse")
         glow.layer?.removeAnimation(forKey: "fade")
@@ -224,17 +242,20 @@ class MenuApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let path = folder + "/status"
         let stamp = (try? manager.attributesOfItem(atPath: path)[.modificationDate] as? Date) ?? .distantPast
         let status = (try? String(contentsOfFile: path, encoding: .utf8)) ?? ""
+        let batterySupported = manager.fileExists(atPath: folder + "/wake")
         let state = MenuState.read(installed: installed, enabled: enabled,
                                    login: manager.fileExists(atPath: login),
-                                   status: status, sleepDisabled: sleepDisabled(),
+                                   status: status, batterySupported: batterySupported, sleepDisabled: sleepDisabled(),
                                    age: -stamp.timeIntervalSinceNow)
-        updatePolling(fast: menuOpen || state.pending)
+        updatePolling(pending: state.pending)
         updateGlow(active: state.active)
         progress.show(menuOpen && state.pending)
         barProgress.show(state.pending)
         if (toggle.state == .on) != state.enabled { toggle.state = state.enabled ? .on : .off }
         if (startup.state == .on) != state.login { startup.state = state.login ? .on : .off }
         if lastState != state {
+            warningText.stringValue = batterySupported ? "On battery · May drain faster" : "On battery · Update helper"
+            warning.isHidden = !state.onBattery
             toggle.isEnabled = !state.pending
             if !state.pending && (lastState?.active != state.active || item.button?.image == nil) {
                 item.button?.image = NSImage(systemSymbolName: state.active ? "bolt.fill" : "bolt", accessibilityDescription: "Plugged")
@@ -242,12 +263,12 @@ class MenuApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
             item.button?.imagePosition = state.pending ? .noImage : .imageOnly
             item.button?.setAccessibilityLabel("Plugged — " + state.title)
             lastState = state
-            toggle.title = state.installed ? "Stay Awake When Plugged In" : "Install Power Helper…"
+            toggle.title = state.installed ? "Keep Awake" : "Install Power Helper…"
             toggle.setAccessibilityLabel(toggle.title)
             toggle.setAccessibilityHelp(state.title + " — " + state.detail)
             toggle.toolTip = state.title + " — " + state.detail
             remove.isHidden = !state.installed
-            item.button?.toolTip = "Plugged — " + state.title
+            item.button?.toolTip = "Plugged — " + state.title + (state.onBattery ? " — " + warningText.stringValue : "")
         }
     }
 
@@ -277,7 +298,7 @@ class MenuApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
     func install() {
         guard alert("Install Plugged’s power helper?",
-                    "A background service will run as root and use the undocumented pmset disablesleep setting while plugged in. It stays active after you quit the menu. If it stops unexpectedly, sleep may stay disabled on battery. Setup also enables Open at Login.",
+                    "A background service will run as root and use the undocumented pmset disablesleep setting on battery and external power. This can drain your battery, even with the lid closed. It stays active after you quit the menu. Setup also enables Open at Login.",
                     "Install") else { return }
         let script = """
         set -eu

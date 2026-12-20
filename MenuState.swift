@@ -8,8 +8,9 @@ struct MenuState: Equatable {
     var title = "Install helper"
     var detail = "Enable closed-lid mode."
     var pending = false
+    var onBattery = false
 
-    static func read(installed: Bool, enabled: Bool, login: Bool, status: String, sleepDisabled: @autoclosure () -> Bool? = nil, age: TimeInterval) -> Self {
+    static func read(installed: Bool, enabled: Bool, login: Bool, status: String, batterySupported: Bool = true, sleepDisabled: @autoclosure () -> Bool? = nil, age: TimeInterval) -> Self {
         var result = Self(installed: installed, enabled: enabled && installed, login: login)
         guard installed else { return result }
         var fields = status.split(whereSeparator: { $0.isWhitespace })
@@ -17,11 +18,12 @@ struct MenuState: Equatable {
             if fields[1] == "acquire" && sleepDisabled() == true { fields[1] = "active" }
             if fields[1] == "release" && sleepDisabled() == false { fields[1] = "idle" }
         }
+        result.onBattery = fields.first == "battery" && abs(age) <= 12
         switch (fields.first, fields.last) {
         case _ where abs(age) > 12:
             result.title = "Helper unavailable"
             result.detail = "Sleep status unconfirmed."
-        case ("AC", "active") where fields.count == 2:
+        case (_, "active") where fields.count == 2 && (fields.first == "AC" || result.onBattery):
             // Keep the last confirmed glow while the helper releases its override.
             result.active = true
             result.pending = !enabled
@@ -30,9 +32,9 @@ struct MenuState: Equatable {
         case (_, "external"):
             result.title = "Sleep disabled"
             result.detail = "Another setting is active."
-        case ("battery", "idle") where enabled:
+        case ("battery", "idle") where enabled && !batterySupported:
             result.title = "On battery"
-            result.detail = "Resumes when plugged in."
+            result.detail = "Update the power helper for battery support."
         case (_, "idle") where !enabled:
             result.title = "Keep Awake is off"
             result.detail = "Your Mac can sleep normally."

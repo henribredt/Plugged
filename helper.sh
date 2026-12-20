@@ -31,7 +31,7 @@ step() {
   supply=$(power "$(pmset -g batt)")
   actual=$(sleep_state)
   action=idle
-  if [ "$enabled" = 31 ] && [ "$supply" = AC ]; then
+  if [ "$enabled" = 31 ] && [ "$supply" != unknown ]; then
     case "$actual" in
       No)
         # Write the recovery marker before changing the system preference.

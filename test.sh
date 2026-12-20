@@ -38,6 +38,8 @@ printf 1 > enabled
 check 'AC active Yes yes 1'
 check 'AC active Yes yes 1'
 source_name='Battery Power'
+check 'battery active Yes yes 1'
+printf 0 > enabled
 mode=fail
 check 'battery error Yes yes 2'
 mode=noop
@@ -70,6 +72,14 @@ state=No
 check 'AC active Yes yes 8'
 printf 0 > enabled
 check 'AC idle No no 9'
+source_name='Battery Power'
+printf 1 > enabled
+check 'battery active Yes yes 10'
+source_name='AC Power'
+check 'AC active Yes yes 10'
+source_name='Battery Power'
+printf 0 > enabled
+check 'battery idle No no 11'
 echo "$n simulated power checks passed"
 
 # Use the same interpreter as the launch daemon for the timed FIFO read.

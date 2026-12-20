@@ -25,10 +25,10 @@ The helper uses a fixed system search path and fixed commands. It never executes
 - The marker is written before requesting the override. Plugged checks the result with `ioreg` and keeps the marker until it verifies sleep is allowed again. A failed reset is retried on subsequent polls.
 - Unknown power readings or a malformed toggle trigger a release attempt. A stale status is shown as unverified. If the job cannot run, a persisted override may require [manual recovery](README.md#update-remove-or-recover).
 - macOS provides one shared setting. The marker cannot distinguish changes made by other utilities while Plugged is active. Avoid running multiple tools that control this setting.
-- An unplug event can take several seconds to register. Plugged cannot wake a Mac that has already gone to sleep or unlock FileVault after a restart.
+- Keep Awake works on both AC and battery. The battery warning can take several seconds to appear. Plugged cannot wake a Mac that has already gone to sleep or unlock FileVault after a restart.
 
 ## Validation
 
 Run `sh test.sh` to exercise the helper’s control loop with simulated inputs. Cases include charger changes, repeated polls, existing external overrides, unsuccessful writes, missing or malformed flags and unknown readings. The test stops before the production service entry point.
 
-The 1.1 review also covered the Xcode release build and a temporary-directory simulation of installation, failed registration, retry, duplicate installation and removal. The simulation used mock service registration and no administrator privileges. Real installation, battery transitions, reboot and removal on additional Macs still need hardware testing.
+The 1.1 review also covered the Xcode release build and a temporary-directory simulation of installation, failed registration, retry, duplicate installation and removal. The simulation used mock service registration and no administrator privileges. The current helper was tested on battery with the lid open. Both toggle directions were verified against the macOS sleep setting. Closed-lid battery use, reboot and removal still need hardware testing.
