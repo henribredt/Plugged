@@ -80,7 +80,17 @@ check 'AC active Yes yes 10'
 source_name='Battery Power'
 printf 0 > enabled
 check 'battery idle No no 11'
-echo "$n simulated power checks passed"
+# Simulate a clean service stop and a fresh start using only the saved files.
+printf 1 > enabled
+check 'battery active Yes yes 12'
+restore
+[ "$(cat enabled)" = 1 ]
+( state=No; writes=0; check 'battery active Yes yes 1' )
+# A disabled preference also survives restart, including a leftover override.
+printf 0 > enabled
+( state=Yes; writes=0; check 'battery idle No no 1' )
+( source_name="AC Power"; state=No; writes=0; check 'AC idle No no 0' )
+echo "$n simulated power checks and 3 restart checks passed"
 
 # Use the same interpreter as the launch daemon for the timed FIFO read.
 mkfifo -m 600 wake

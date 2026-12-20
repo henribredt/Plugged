@@ -57,11 +57,11 @@ private struct PowerStyle: ButtonStyle {
 
     @ViewBuilder private var surface: some View {
         let colors: [Color] = enabled
-            ? [Color(red: 0.32, green: 0.70, blue: 1), .blue, Color(red: 0.03, green: 0.31, blue: 0.82)]
+            ? [Color(red: 0.43, green: 0.63, blue: 0.83), Color(red: 0.22, green: 0.43, blue: 0.66), Color(red: 0.16, green: 0.33, blue: 0.53)]
             : [Color(white: 0.47), Color(white: 0.37), Color(white: 0.30)]
         let disc = Circle().fill(LinearGradient(colors: colors, startPoint: .topLeading, endPoint: .bottomTrailing))
         if #available(macOS 26, *) {
-            disc.glassEffect(.regular.tint(enabled ? .blue.opacity(0.45) : .gray.opacity(0.15)).interactive(), in: Circle())
+            disc.glassEffect(.regular.tint(enabled ? Color(red: 0.28, green: 0.49, blue: 0.72).opacity(0.22) : .gray.opacity(0.15)).interactive(), in: Circle())
         } else {
             disc.overlay(Circle().strokeBorder(LinearGradient(colors: [.white.opacity(0.8), .clear, .white.opacity(0.35)], startPoint: .top, endPoint: .bottom)))
         }
@@ -102,7 +102,7 @@ private struct PowerRow: View {
                 .help(label)
         }
         .padding(.top, 8)
-        .padding(.leading, 28)
+        .padding(.leading, 16)
         .padding(.trailing, 12)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
@@ -189,6 +189,8 @@ class MenuApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
         quit.target = self
         quit.indentationLevel = 1
         item.menu = menu
+        // At login, recheck the same saved preference the daemon reads at boot.
+        if installed { notifyHelper() }
         refresh()
         let timer = Timer(timeInterval: 2, repeats: true) { [weak self] _ in self?.refresh() }
         RunLoop.main.add(timer, forMode: .common)

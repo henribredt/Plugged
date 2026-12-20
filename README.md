@@ -18,9 +18,11 @@ The menu shows **On battery** when you unplug. **Unplugging does not restore nor
 
 | Menu item | Effect |
 | --- | --- |
-| Open at Login | Starts the menu app when you sign in. |
+| Open at Login | Opens the menu when you sign in and asks the helper to recheck the saved setting. |
 | Quit Plugged… (⌘Q) | Choose **Quit Menu** to leave Keep Awake unchanged, **Quit All** to turn it off and quit, or **Cancel** to stay in the app. The helper stays installed and Open at Login is unchanged. |
 | Uninstall Power Helper | Stops the helper, releases its override and removes the login item. |
+
+After a restart, the system helper reads the last saved Keep Awake setting, even if Open at Login is off. If you left it on, it resumes on battery or external power. Turning it off or choosing **Quit All** saves the off state.
 
 ## Build and install
 
