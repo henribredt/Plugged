@@ -1,22 +1,27 @@
+![Plugged keeps your Mac awake with the lid closed. The menu shows Keep Awake switched on.](docs/plugged.png)
+
 # Plugged
 
-**Close your MacBook. Keep it running.**
+Plugged is a macOS menu bar app for running a MacBook without an external display. Turn on **Keep Awake**, close the lid, and disconnect from Screen Sharing. Your Mac can keep working while the screen is off.
 
-Plugged is a small, open-source macOS menu bar app for running a MacBook with the lid closed and no external display. Leave a local AI agent working, disconnect from Screen Sharing, and come back to the same machine later.
+**macOS 13+** · [Build from source](#build-and-install) · [How the helper works](HELPER.md) · [Remove Plugged](#update-remove-or-recover) · [MIT license](LICENSE)
 
-![Plugged menus showing Keep Awake disabled (left) and enabled (right).](docs/plugged.png)
+> [!IMPORTANT]
+> Plugged changes a system-wide sleep setting and needs administrator approval. **Unplugging the charger leaves Keep Awake on.** Open the lid and turn it off before putting your MacBook in a bag.
 
 ## Why I built it
 
-I use a spare MacBook as a remote Codex machine. With the lid closed, everything worked until I disconnected Screen Sharing. The Mac went to sleep and Codex went offline.
+My spare MacBook runs Codex. As soon as I ended a Screen Sharing session with the lid closed, the machine went to sleep and Codex went offline. I wanted to come back to a finished task without keeping a second screen connected.
 
-I wanted to close the Screen Sharing window and let the work continue. Plugged gives me one switch for that. The display can turn off, the Mac can lock, and the power helper remembers my choice across restarts.
+## What you can leave running
 
-## When it’s useful
+| Workload | Example |
+| --- | --- |
+| Local AI agents | Let Codex or Claude Code finish a task in your local checkout. |
+| Remote development | Come back to a running development server over SSH or Screen Sharing. |
+| Builds and services | Run Xcode tests, a self-hosted CI runner, or a home media server. |
 
-- **AI agents** — Let Codex or Claude Code keep working in a local checkout while you’re away.
-- **Remote development** — Reconnect over SSH or Screen Sharing without leaving a monitor attached.
-- **Builds and home servers** — Run Xcode tests, a self-hosted CI runner, or a media server on a spare MacBook.
+You’ll need to configure remote access separately. Plugged doesn’t open network ports, sign you in, or restart your apps after a reboot.
 
 If you only need the display to turn off while the lid stays open, try **System Settings → Battery → Options → Prevent automatic sleeping on power adapter when the display is off** first. Closing the lid can still put the Mac to sleep.
 
