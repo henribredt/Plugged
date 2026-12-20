@@ -112,45 +112,9 @@ private struct PowerStyle: ButtonStyle {
     }
 }
 
-private struct MenuRow: View {
-    let title: String
-    var checked: Bool? = nil
-    var quit = false
-    let action: () -> Void
-    @State private var hovered = false
-
-    var body: some View {
-        Button(action: action) {
-            HStack(spacing: 7) {
-                Image(systemName: "checkmark")
-                    .font(.system(size: 12, weight: .semibold))
-                    .frame(width: 14)
-                    .opacity(checked == true ? 1 : 0)
-                    .accessibilityHidden(true)
-                Text(title)
-                Spacer()
-                if quit { Text("⌘Q").foregroundStyle(.secondary).accessibilityHidden(true) }
-            }
-            .font(.system(size: 14))
-            .foregroundStyle(.white.opacity(hovered ? 1 : 0.93))
-            .padding(.leading, 2)
-            .padding(.trailing, 15)
-            .frame(height: 34)
-            .background(RoundedRectangle(cornerRadius: 8).fill(hovered ? Color.blue : .clear))
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .onHover { hovered = $0 }
-        .accessibilityValue(checked.map { $0 ? "On" : "Off" } ?? "")
-    }
-}
-
-struct MenuView: View {
+struct MenuHeader: View {
     @ObservedObject var model: MenuModel
     let change: () -> Void
-    let loginToggle: () -> Void
-    let uninstall: () -> Void
-    let quit: () -> Void
 
     var body: some View {
         let s = model.state
@@ -176,18 +140,10 @@ struct MenuView: View {
             .frame(height: 74)
             .background(Capsule()
                 .fill(Color(red: 0.095, green: 0.105, blue: 0.125)))
-            .padding(.bottom, 7)
-            MenuRow(title: "Open at Login", checked: s.login, action: loginToggle)
-            if s.installed {
-                MenuRow(title: "Uninstall Power Helper…", action: uninstall)
-            }
-            MenuRow(title: "Quit Menu Only", quit: true, action: quit)
-                .keyboardShortcut("q")
         }
-        .padding(10)
-        .frame(width: 354)
-        .background(LinearGradient(colors: [Color(red: 0.205, green: 0.21, blue: 0.235), Color(red: 0.145, green: 0.15, blue: 0.175)], startPoint: .topLeading, endPoint: .bottomTrailing))
+        .padding(.horizontal, 10)
+        .padding(.bottom, 8)
+        .frame(minWidth: 340, idealWidth: 354)
         .foregroundStyle(.white)
-        .environment(\.colorScheme, .dark)
     }
 }

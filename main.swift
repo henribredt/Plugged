@@ -7,45 +7,52 @@ let manager = FileManager.default
 let flag = folder + "/enabled"
 let login = NSHomeDirectory() + "/Library/LaunchAgents/local.plugged.menu.plist"
 
-class MenuApp: NSObject, NSApplicationDelegate, NSPopoverDelegate {
+class MenuApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
     let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
     let model = MenuModel()
-    let popover = NSPopover()
+    private let menu = NSMenu(title: "Plugged")
+    private let startup = NSMenuItem(title: "Open at Login", action: #selector(loginToggle), keyEquivalent: "")
+    private let remove = NSMenuItem(title: "Uninstall Power Helper…", action: #selector(uninstall), keyEquivalent: "")
     var installed: Bool { manager.fileExists(atPath: daemon) }
     var enabled: Bool { (try? String(contentsOfFile: flag, encoding: .utf8)) == "1" }
 
     func applicationDidFinishLaunching(_ note: Notification) {
-        item.button?.target = self
-        item.button?.action = #selector(showMenu)
-        popover.behavior = .transient
-        popover.appearance = NSAppearance(named: .darkAqua)
-        popover.delegate = self
-        let view = MenuView(model: model,
-                            change: { [weak self] in self?.change() },
-                            loginToggle: { [weak self] in self?.loginToggle() },
-                            uninstall: { [weak self] in self?.uninstall() },
-                            quit: { NSApp.terminate(nil) })
-        let host = NSHostingController(rootView: view)
-        popover.contentViewController = host
+        menu.delegate = self
+        let header = NSMenuItem()
+        let host = NSHostingView(rootView: MenuHeader(model: model) { [weak self] in
+            // End AppKit's tracking loop before presenting a confirmation alert.
+            self?.menu.cancelTracking()
+            DispatchQueue.main.async { self?.change() }
+        })
+        let size = host.fittingSize
+        host.sizingOptions = []
+        host.frame = NSRect(origin: .zero, size: size)
+        host.autoresizingMask = [.width]
+        header.view = host
+        menu.addItem(header)
+        startup.target = self
+        remove.target = self
+        menu.addItem(startup)
+        menu.addItem(remove)
+        menu.addItem(withTitle: "Quit Menu Only", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q").target = NSApp
+        item.menu = menu
         refresh()
         let timer = Timer(timeInterval: 2, repeats: true) { [weak self] _ in self?.refresh() }
         RunLoop.main.add(timer, forMode: .common)
         if !installed { install() }
         if CommandLine.arguments.contains("--show-menu") {
-            DispatchQueue.main.async { self.showMenu() }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { self.item.button?.performClick(nil) }
         }
     }
 
-    @objc func showMenu() {
-        guard let button = item.button else { return }
-        if popover.isShown { popover.performClose(nil); return }
+    func menuWillOpen(_ menu: NSMenu) {
         refresh()
-        NSApp.activate(ignoringOtherApps: true)
-        popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
+        model.visible = true
     }
 
-    func popoverDidShow(_ notification: Notification) { model.visible = true }
-    func popoverDidClose(_ notification: Notification) { model.visible = false }
+    func menuDidClose(_ menu: NSMenu) {
+        model.visible = false
+    }
 
     func refresh() {
         let path = folder + "/status"
@@ -56,6 +63,8 @@ class MenuApp: NSObject, NSApplicationDelegate, NSPopoverDelegate {
                                    age: -stamp.timeIntervalSinceNow)
         if model.state != state || item.button?.image == nil {
             model.state = state
+            startup.state = state.login ? .on : .off
+            remove.isHidden = !state.installed
             item.button?.image = NSImage(systemSymbolName: state.symbol, accessibilityDescription: "Plugged")
             item.button?.toolTip = "Plugged — " + state.title
         }

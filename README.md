@@ -12,9 +12,7 @@ It’s also handy for a home development server, a long Xcode build, or a media 
 
 ## What you’ll see
 
-<img src="menu-preview.png" width="360" alt="Plugged with Keep Awake on and Open at Login checked">
-
-Use the glass power button to turn Keep Awake on or off. The bolt on the laptop lights up only when the helper confirms that sleep is disabled on AC power. Its glow pulses gently while the menu is open and stays steady with Reduce Motion enabled. Give it a few seconds after connecting or disconnecting power. The display can turn off and the screen can lock independently.
+Click Plugged in the menu bar to open the native macOS menu. Use the glass power button to turn Keep Awake on or off. The bolt on the laptop lights up only when the helper confirms that sleep is disabled on AC power. Its glow pulses gently while the menu is open and stays steady with Reduce Motion enabled. Give it a few seconds after connecting or disconnecting power. The display can turn off and the screen can lock independently.
 
 | Menu item | Effect |
 | --- | --- |
