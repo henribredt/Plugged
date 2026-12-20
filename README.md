@@ -1,20 +1,20 @@
-![Plugged keeps your Mac awake with the lid closed. Run an AI coding agent on your Mac and check in from your phone.](docs/plugged.png)
+![Keep your MacBook awake with the lid closed. The full Plugged menu shows Keep Awake on and Open at Login checked.](docs/plugged.png)
 
 # Plugged
 
-**Plugged is a Mac menu bar app that keeps your MacBook awake when you close the lid.** Normally, closing the lid puts your Mac to sleep. Work running on it pauses, and your Mac can appear offline when you try to connect from another device.
+**Plugged is a macOS menu bar app that keeps your MacBook awake when you close the lid.** Normally, closing the lid puts your Mac to sleep. Work running on it pauses, and your Mac can appear offline when you try to connect from another device.
 
 Turn on **Keep Awake** and leave your MacBook on your desk with the lid closed. Your apps can keep working without an external monitor or an open Screen Sharing window.
 
 [Install Plugged](#install) · [How it works](#how-it-works) · [Before you close the lid](#before-you-close-the-lid)
 
-## Work from your phone while your Mac stays home
+## Control your coding agent from your phone or tablet
 
-Imagine you ask an AI coding agent to fix a bug and run the tests. You need to leave before it finishes. With Plugged on, you can close the lid and take just your phone.
+Ask an AI coding agent on your MacBook to fix a bug and run the tests. Need to leave before it finishes? Turn on **Keep Awake**, close the lid, and leave the MacBook on your desk.
 
-If your agent supports remote control, use its mobile app to check the test results, answer a question, or ask it to try another fix. The agent still has your project files and development tools on the Mac.
+From your phone or tablet, use your agent’s remote controls to review the results, answer a question, or request another fix. Your project files and development tools stay on your MacBook.
 
-**Your remote app provides the connection. Plugged keeps the Mac awake.** Set up remote access first and leave your Mac connected to the internet. Plugged works with any agent that runs on your Mac, without a separate integration.
+**Plugged keeps the MacBook awake. Your remote app provides the connection.** Set up remote access before you leave and keep the MacBook online. Plugged works at the system level, so it doesn’t need a separate integration for each agent.
 
 ## Other reasons to keep the lid closed
 
@@ -53,7 +53,7 @@ sh Build.command
 
 The app is built and signed locally on your Mac. It isn’t notarized. If macOS blocks a downloaded copy, review [Apple’s guidance](https://support.apple.com/en-us/102445).
 
-**Try it before you leave.** Connect the charger, turn on Keep Awake, and start a task on your Mac. Close the lid and disconnect Screen Sharing if you’re using it. After a minute, open your agent’s remote app on your phone and check that the task is progressing. To test access away from home, use mobile data instead of your home Wi-Fi.
+**Try it before you leave.** Connect the charger, turn on Keep Awake, and start a task on your Mac. Close the lid and disconnect Screen Sharing if you’re using it. After a minute, use your phone or tablet to send the agent a follow-up request. To test access away from home, use mobile data instead of your home Wi-Fi.
 
 ## Remove Plugged
 
