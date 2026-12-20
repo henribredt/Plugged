@@ -106,7 +106,7 @@ private struct PowerRow: View {
         let freeWidth = trackWidth - (trackHeight + thumbSize) / 2
         let direction: CGFloat = leading ? -1 : 1
         return Text(text)
-            .font(.system(size: 10, weight: .semibold, design: .rounded))
+            .font(.system(size: 9, weight: .semibold, design: .rounded))
             .foregroundStyle(.white.opacity(0.9))
             .frame(width: freeWidth)
             .frame(width: trackWidth, alignment: leading ? .leading : .trailing)
