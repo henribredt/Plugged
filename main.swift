@@ -148,7 +148,7 @@ private struct PowerRow: View {
             Spacer(minLength: 0)
             track
         }
-        .padding(.horizontal, 16)
+        .padding(.horizontal, 28)
         .frame(height: 44)
         .contentShape(Rectangle())
         .gesture(DragGesture(minimumDistance: 0)
