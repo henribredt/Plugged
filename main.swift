@@ -1,5 +1,6 @@
 import Cocoa
 import IOKit
+import IOKit.ps
 import SwiftUI
 
 let folder = "/Library/Application Support/Plugged"
@@ -89,7 +90,7 @@ private struct PowerRow: View {
         HStack(spacing: 5) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(state.title).font(Font(NSFont.menuFont(ofSize: 0)))
-                Text(state.subtitle).font(.system(size: 11)).foregroundStyle(.secondary)
+                Text(state.detail).font(.system(size: 11)).foregroundStyle(.secondary)
                     .lineLimit(2).fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 0)
@@ -119,6 +120,9 @@ class MenuApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
     private let menu = NSMenu(title: "Plugged")
     private lazy var startup = SettingButton("Open at Login", target: self, action: #selector(loginToggle))
+    private let warning = NSMenuItem()
+    private let batteryIcon = NSImageView()
+    private let warningText = NSTextField(labelWithString: "On battery")
     private let remove = NSMenuItem(title: "Uninstall Power Helper…", action: #selector(uninstall), keyEquivalent: "")
     var installed: Bool { manager.fileExists(atPath: daemon) }
     var enabled: Bool { (try? String(contentsOfFile: flag, encoding: .utf8)) == "1" }
@@ -141,6 +145,28 @@ class MenuApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         artwork.view = canvas
         menu.addItem(artwork)
+        let notice = NSView(frame: NSRect(x: 0, y: 0, width: 180, height: 18))
+        notice.autoresizingMask = [.width]
+        let icon = batteryIcon
+        icon.contentTintColor = .systemOrange.withAlphaComponent(0.85)
+        icon.setAccessibilityElement(false)
+        warningText.font = .systemFont(ofSize: 10, weight: .medium)
+        warningText.textColor = .secondaryLabelColor
+        let caption = NSStackView(views: [icon, warningText])
+        caption.orientation = .horizontal
+        caption.alignment = .centerY
+        caption.spacing = 4
+        caption.translatesAutoresizingMaskIntoConstraints = false
+        notice.addSubview(caption)
+        NSLayoutConstraint.activate([
+            caption.centerXAnchor.constraint(equalTo: notice.centerXAnchor),
+            caption.centerYAnchor.constraint(equalTo: notice.centerYAnchor),
+            icon.widthAnchor.constraint(equalToConstant: 15),
+            icon.heightAnchor.constraint(equalToConstant: 12)
+        ])
+        warning.view = notice
+        menu.addItem(warning)
+
         let powerRow = NSMenuItem()
         powerRow.title = "Keep Awake"
         header.sizingOptions = []
@@ -170,9 +196,27 @@ class MenuApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
     }
 
+    private func updateBatteryIcon() {
+        var symbol = "battery.50percent"
+        if let snapshot = IOPSCopyPowerSourcesInfo()?.takeRetainedValue(),
+           let sources = IOPSCopyPowerSourcesList(snapshot)?.takeRetainedValue() as? [CFTypeRef] {
+            for source in sources {
+                guard let info = IOPSGetPowerSourceDescription(snapshot, source)?.takeUnretainedValue() as? [String: Any],
+                      info[kIOPSTypeKey] as? String == kIOPSInternalBatteryType,
+                      let charge = info[kIOPSCurrentCapacityKey] as? Int,
+                      let capacity = info[kIOPSMaxCapacityKey] as? Int, capacity > 0 else { continue }
+                let level = min(4, max(0, Int((4 * Double(charge) / Double(capacity)).rounded())))
+                symbol = "battery.\(level * 25)percent"
+                break
+            }
+        }
+        batteryIcon.image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)
+    }
+
     func menuWillOpen(_ menu: NSMenu) {
         menuOpen = true
         refresh()
+        if !warning.isHidden { updateBatteryIcon() }
     }
 
     private var menuTimer: Timer?
@@ -282,6 +326,8 @@ class MenuApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
         updateGlow(active: state.active)
         if (startup.state == .on) != state.login { startup.state = state.login ? .on : .off }
         if lastState != state {
+            if state.onBattery && warning.isHidden { updateBatteryIcon() }
+            warning.isHidden = !state.onBattery
             header.rootView = powerRow(for: state)
             if item.button?.image == nil || (!state.pending && lastState?.active != state.active) {
                 item.button?.image = NSImage(systemSymbolName: state.active ? "bolt.fill" : "bolt", accessibilityDescription: "Plugged")

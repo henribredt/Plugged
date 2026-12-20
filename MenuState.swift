@@ -10,10 +10,6 @@ struct MenuState: Equatable {
     var pending = false
     var onBattery = false
 
-    var subtitle: String {
-        onBattery && title != "On battery" ? detail + " · On battery" : detail
-    }
-
     private mutating func showPowerState() {
         title = active ? "Keep Awake is on" : "Keep Awake is off"
         detail = active ? "Awake with lid closed" : "Normal sleep enabled"
@@ -41,7 +37,7 @@ struct MenuState: Equatable {
             result.title = "Sleep disabled"
             result.detail = "Another setting is active."
         case ("battery", "idle") where enabled && !batterySupported:
-            result.title = "On battery"
+            result.title = "Helper update needed"
             result.detail = "Update the power helper for battery support."
         case (_, "idle") where !enabled:
             result.showPowerState()
