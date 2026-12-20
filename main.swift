@@ -31,6 +31,9 @@ class MenuApp: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         let timer = Timer(timeInterval: 2, repeats: true) { [weak self] _ in self?.refresh() }
         RunLoop.main.add(timer, forMode: .common)
         if !installed { install() }
+        if CommandLine.arguments.contains("--show-menu") {
+            DispatchQueue.main.async { self.showMenu() }
+        }
     }
 
     @objc func showMenu() {

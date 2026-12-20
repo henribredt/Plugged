@@ -114,7 +114,6 @@ private struct PowerStyle: ButtonStyle {
 
 private struct MenuRow: View {
     let title: String
-    let icon: String
     var checked: Bool? = nil
     var quit = false
     let action: () -> Void
@@ -122,22 +121,21 @@ private struct MenuRow: View {
 
     var body: some View {
         Button(action: action) {
-            HStack(spacing: 10) {
-                Image(systemName: icon)
-                    .frame(width: 17)
-                    .foregroundStyle(.white.opacity(hovered ? 1 : 0.74))
+            HStack(spacing: 7) {
+                Image(systemName: "checkmark")
+                    .font(.system(size: 12, weight: .semibold))
+                    .frame(width: 14)
+                    .opacity(checked == true ? 1 : 0)
                     .accessibilityHidden(true)
                 Text(title)
                 Spacer()
-                if checked == true {
-                    Image(systemName: "checkmark").fontWeight(.semibold).accessibilityHidden(true)
-                }
                 if quit { Text("⌘Q").foregroundStyle(.secondary).accessibilityHidden(true) }
             }
             .font(.system(size: 14))
             .foregroundStyle(.white.opacity(hovered ? 1 : 0.93))
-            .padding(.horizontal, 15)
-            .frame(height: 36)
+            .padding(.leading, 7)
+            .padding(.trailing, 15)
+            .frame(height: 34)
             .background(RoundedRectangle(cornerRadius: 8).fill(hovered ? Color.blue : .clear))
             .contentShape(Rectangle())
         }
@@ -173,16 +171,17 @@ struct MenuView: View {
                     .accessibilityValue(s.enabled ? "On" : "Off")
                     .help(label)
             }
-            .padding(.horizontal, 15)
+            .padding(.leading, 28)
+            .padding(.trailing, 22)
             .frame(height: 90)
-            .background(RoundedRectangle(cornerRadius: PowerStyle.diameter / 2, style: .circular)
+            .background(Capsule()
                 .fill(Color(red: 0.095, green: 0.105, blue: 0.125)))
             .padding(.bottom, 10)
-            MenuRow(title: "Open at Login", icon: "person.crop.circle", checked: s.login, action: loginToggle)
+            MenuRow(title: "Open at Login", checked: s.login, action: loginToggle)
             if s.installed {
-                MenuRow(title: "Uninstall Power Helper…", icon: "trash", action: uninstall)
+                MenuRow(title: "Uninstall Power Helper…", action: uninstall)
             }
-            MenuRow(title: "Quit Menu Only", icon: "rectangle.portrait.and.arrow.right", quit: true, action: quit)
+            MenuRow(title: "Quit Menu Only", quit: true, action: quit)
                 .keyboardShortcut("q")
         }
         .padding(10)
