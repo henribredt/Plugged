@@ -116,12 +116,12 @@ class MenuApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
         toggle.addSubview(progress)
         powerRow.view = toggle
         menu.addItem(powerRow)
+        menu.addItem(.separator())
         let loginRow = NSMenuItem()
         loginRow.title = startup.title
         loginRow.view = startup
         menu.addItem(loginRow)
         remove.target = self
-        menu.addItem(.separator())
         remove.indentationLevel = 1
         menu.addItem(remove)
         let quit = menu.addItem(withTitle: "Quit Menu Only", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
@@ -212,7 +212,6 @@ class MenuApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if (startup.state == .on) != state.login { startup.state = state.login ? .on : .off }
         if lastState != state {
             toggle.isEnabled = !state.pending
-            startup.isEnabled = !state.pending
             if !state.pending && (lastState?.active != state.active || item.button?.image == nil) {
                 item.button?.image = NSImage(systemSymbolName: state.active ? "bolt.fill" : "bolt", accessibilityDescription: "Plugged")
             }

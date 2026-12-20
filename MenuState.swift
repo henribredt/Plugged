@@ -33,6 +33,8 @@ struct MenuState: Equatable {
             result.title = "Keep Awake is off"
             result.detail = "Your Mac can sleep normally."
         case (_, "idle"), (_, "active"), (_, "acquire"), (_, "release"):
+            // Older helpers publish "release" for one poll before confirming idle.
+            result.active = fields.last == "release"
             result.pending = true
             result.title = enabled ? "Turning on…" : "Turning off…"
             result.detail = "Checking sleep settings."
