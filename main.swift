@@ -48,30 +48,8 @@ final class SettingButton: NSButton {
     }
 }
 
-// Let clicks pass through to the status button, even while the menu is closed.
-final class PowerProgress: NSProgressIndicator {
-    convenience init() {
-        self.init(frame: NSRect(x: 0, y: 0, width: 16, height: 16))
-        style = .spinning
-        controlSize = .small
-        isIndeterminate = true
-        isHidden = true
-        setAccessibilityElement(false)
-    }
-
-    func show(_ visible: Bool) {
-        guard isHidden == visible else { return }
-        isHidden = !visible
-        if visible { startAnimation(nil) } else { stopAnimation(nil) }
-    }
-
-    override func hitTest(_ point: NSPoint) -> NSView? { nil }
-}
-
 class MenuApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
     let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-    private let progress = PowerProgress()
-    private let barProgress = PowerProgress()
     private let glow = NSImageView()
     private var menuOpen = false
     private var lastState: MenuState?
@@ -104,19 +82,7 @@ class MenuApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(artwork)
         let powerRow = NSMenuItem()
         powerRow.title = toggle.title
-        if let button = item.button {
-            button.addSubview(barProgress)
-            barProgress.translatesAutoresizingMaskIntoConstraints = false
-            NSLayoutConstraint.activate([
-                barProgress.centerXAnchor.constraint(equalTo: button.centerXAnchor),
-                barProgress.centerYAnchor.constraint(equalTo: button.centerYAnchor),
-                barProgress.widthAnchor.constraint(equalToConstant: 16),
-                barProgress.heightAnchor.constraint(equalToConstant: 16)
-            ])
-        }
-        progress.autoresizingMask = [.minXMargin]
-        progress.setFrameOrigin(NSPoint(x: toggle.bounds.width - 26, y: 4))
-        toggle.addSubview(progress)
+        item.button?.imagePosition = .imageOnly
         powerRow.view = toggle
         menu.addItem(powerRow)
         let notice = NSView(frame: NSRect(x: 0, y: 0, width: 230, height: 23))
@@ -177,7 +143,6 @@ class MenuApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
     func menuDidClose(_ menu: NSMenu) {
         menuOpen = false
         updatePolling(pending: lastState?.pending == true)
-        progress.show(false)
         glow.layer?.removeAnimation(forKey: "pulse")
         glow.layer?.removeAnimation(forKey: "fade")
     }
@@ -249,18 +214,15 @@ class MenuApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
                                    age: -stamp.timeIntervalSinceNow)
         updatePolling(pending: state.pending)
         updateGlow(active: state.active)
-        progress.show(menuOpen && state.pending)
-        barProgress.show(state.pending)
         if (toggle.state == .on) != state.enabled { toggle.state = state.enabled ? .on : .off }
         if (startup.state == .on) != state.login { startup.state = state.login ? .on : .off }
         if lastState != state {
-            warningText.stringValue = batterySupported ? "On battery · May drain faster" : "On battery · Update helper"
+            warningText.stringValue = batterySupported ? "On battery" : "On battery · Update helper"
             warning.isHidden = !state.onBattery
             toggle.isEnabled = !state.pending
-            if !state.pending && (lastState?.active != state.active || item.button?.image == nil) {
+            if item.button?.image == nil || (!state.pending && lastState?.active != state.active) {
                 item.button?.image = NSImage(systemSymbolName: state.active ? "bolt.fill" : "bolt", accessibilityDescription: "Plugged")
             }
-            item.button?.imagePosition = state.pending ? .noImage : .imageOnly
             item.button?.setAccessibilityLabel("Plugged — " + state.title)
             lastState = state
             toggle.title = state.installed ? "Keep Awake" : "Install Power Helper…"

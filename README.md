@@ -12,9 +12,9 @@ It’s also handy for a home development server, a long Xcode build, or a media 
 
 ## What you’ll see
 
-Choose **Keep Awake** in the menu bar. A checkmark shows your preference. A spinner appears while the helper applies it. When macOS confirms the change, the menu bar bolt fills or empties and the MacBook glow fades in or out. The display can turn off and the screen can lock independently.
+Choose **Keep Awake** in the menu bar. A checkmark shows your preference. When macOS confirms the change, the menu bar bolt fills or empties and the MacBook glow fades in or out. The display can turn off and the screen can lock independently.
 
-On battery, the menu warns about increased drain. **Unplugging does not restore normal sleep.** Turn Keep Awake off before packing your Mac away. If the lid is closed, turning it off can disconnect your remote session.
+The menu shows **On battery** when you unplug. **Unplugging does not restore normal sleep.** Turn Keep Awake off before packing your Mac away. If the lid is closed, turning it off can disconnect your remote session.
 
 | Menu item | Effect |
 | --- | --- |
