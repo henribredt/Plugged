@@ -143,13 +143,8 @@ private struct PowerRow: View {
     var body: some View {
         let label = state.installed ? "Keep Awake" : "Install Power Helper…"
         HStack(spacing: 8) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(state.installed ? "Keep Awake" : "Install Helper")
-                    .font(.system(size: 13, weight: .medium))
-                Text(state.installed ? "Even with the lid closed" : "Enable Keep Awake")
-                    .font(.system(size: 11))
-                    .foregroundStyle(.secondary)
-            }
+            Text(state.installed ? "Keep Awake" : "Install Helper")
+                .font(.system(size: 13, weight: .medium))
             Spacer(minLength: 0)
             track
         }

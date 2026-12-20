@@ -2,6 +2,8 @@
 
 Keep a MacBook awake with the lid closed on battery or external power. Unplugging shows a warning and leaves Keep Awake on.
 
+![Plugged with Keep Awake on and off. The orange crossed-out plug indicates battery power.](docs/plugged.png)
+
 I built Plugged to use a spare MacBook as a remote Codex machine. Everything worked over Screen Sharing until I closed the session. With the lid down, the Mac went to sleep and Codex went offline. I wanted to close the window and let the work continue, without leaving a monitor attached.
 
 It’s also handy for a home development server, a long Xcode build, or a media library you want to reach from another device. You still need to set up remote access separately. Plugged doesn’t open network ports, sign you in, or restart your apps after a reboot.
