@@ -50,7 +50,7 @@ final class SettingButton: NSButton {
 }
 
 private struct PowerStyle: ButtonStyle {
-    static let diameter: CGFloat = 46
+    static let diameter: CGFloat = 36
     let enabled: Bool
     @Environment(\.accessibilityReduceMotion) private var reduced
 
@@ -68,11 +68,12 @@ private struct PowerStyle: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.system(size: 21, weight: .semibold))
+            .font(.system(size: 17, weight: .semibold))
             .foregroundStyle(.white)
             .frame(width: Self.diameter, height: Self.diameter)
             .background(surface)
-            .shadow(color: .black.opacity(0.14), radius: 2, y: 1)
+            .shadow(color: .black.opacity(0.10), radius: 1, y: 1)
+            .frame(width: 44, height: 44)
             .contentShape(Circle())
             .scaleEffect(configuration.isPressed && !reduced ? 0.94 : 1)
             .animation(reduced ? nil : .easeOut(duration: 0.13), value: configuration.isPressed)
@@ -85,9 +86,9 @@ private struct PowerRow: View {
 
     var body: some View {
         let label = state.installed ? (state.enabled ? "Turn Keep Awake off" : "Turn Keep Awake on") : "Install Power Helper…"
-        HStack(spacing: 12) {
-            VStack(alignment: .leading, spacing: 3) {
-                Text(state.title).font(.system(size: 16, weight: .semibold))
+        HStack(spacing: 5) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(state.title).font(.system(size: 15, weight: .semibold))
                 Text(state.detail).font(.system(size: 12)).foregroundStyle(.secondary)
                     .lineLimit(2).fixedSize(horizontal: false, vertical: true)
             }
@@ -99,7 +100,8 @@ private struct PowerRow: View {
                 .accessibilityValue(state.enabled ? "On" : "Off")
                 .help(label)
         }
-        .padding(.horizontal, 16)
+        .padding(.leading, 16)
+        .padding(.trailing, 12)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }
@@ -140,27 +142,36 @@ class MenuApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         artwork.view = canvas
         menu.addItem(artwork)
+        let notice = NSView(frame: NSRect(x: 0, y: 0, width: 180, height: 18))
+        notice.autoresizingMask = [.width]
+        let icon = NSImageView()
+        icon.image = NSImage(systemSymbolName: "exclamationmark.triangle.fill", accessibilityDescription: "Warning")
+        icon.contentTintColor = .systemOrange
+        warningText.font = .systemFont(ofSize: 11, weight: .medium)
+        warningText.textColor = .secondaryLabelColor
+        let caption = NSStackView(views: [icon, warningText])
+        caption.orientation = .horizontal
+        caption.alignment = .centerY
+        caption.spacing = 4
+        caption.translatesAutoresizingMaskIntoConstraints = false
+        notice.addSubview(caption)
+        NSLayoutConstraint.activate([
+            caption.centerXAnchor.constraint(equalTo: notice.centerXAnchor),
+            caption.centerYAnchor.constraint(equalTo: notice.centerYAnchor),
+            icon.widthAnchor.constraint(equalToConstant: 12),
+            icon.heightAnchor.constraint(equalToConstant: 12)
+        ])
+        warning.view = notice
+        menu.addItem(warning)
+
         let powerRow = NSMenuItem()
         powerRow.title = "Keep Awake"
         header.sizingOptions = []
-        header.frame = NSRect(x: 0, y: 0, width: 290, height: 62)
+        header.frame = NSRect(x: 0, y: 0, width: 278, height: 56)
         header.autoresizingMask = [.width]
         item.button?.imagePosition = .imageOnly
         powerRow.view = header
         menu.addItem(powerRow)
-        let notice = NSView(frame: NSRect(x: 0, y: 0, width: 230, height: 23))
-        notice.autoresizingMask = [.width]
-        let icon = NSImageView(frame: NSRect(x: 9, y: 5, width: 14, height: 14))
-        icon.image = NSImage(systemSymbolName: "exclamationmark.triangle.fill", accessibilityDescription: "Warning")
-        icon.contentTintColor = .systemOrange
-        notice.addSubview(icon)
-        warningText.font = .systemFont(ofSize: 12)
-        warningText.textColor = .secondaryLabelColor
-        warningText.frame = NSRect(x: 28, y: 4, width: 196, height: 16)
-        warningText.autoresizingMask = [.width]
-        notice.addSubview(warningText)
-        warning.view = notice
-        menu.addItem(warning)
         menu.addItem(.separator())
         let loginRow = NSMenuItem()
         loginRow.title = startup.title
