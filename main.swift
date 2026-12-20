@@ -108,6 +108,8 @@ private struct PowerRow: View {
         return Text(text)
             .font(.system(size: 9, weight: .semibold, design: .rounded))
             .foregroundStyle(.white.opacity(0.9))
+            // Align the visible capitals, accounting for the rounded font’s bearings.
+            .offset(x: 0.5, y: -0.5)
             .frame(width: freeWidth)
             .frame(width: trackWidth, alignment: leading ? .leading : .trailing)
             .mask(Rectangle().offset(x: thumbOffset + direction * trackWidth / 2))
@@ -192,14 +194,14 @@ class MenuApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
     func applicationDidFinishLaunching(_ note: Notification) {
         menu.delegate = self
         let artwork = NSMenuItem()
-        let canvas = NSView(frame: NSRect(x: 0, y: 0, width: 180, height: 101))
+        let canvas = NSView(frame: NSRect(x: 0, y: 0, width: 180, height: 92))
         canvas.autoresizingMask = [.width]
         let laptop = NSImageView()
         laptop.image = NSImage(named: "Inactive")
         glow.image = NSImage(named: "Awake")
         glow.wantsLayer = true
         for image in [laptop, glow] {
-            image.frame = NSRect(x: 10, y: -37, width: 160, height: 160)
+            image.frame = NSRect(x: 10, y: -41, width: 160, height: 160)
             image.autoresizingMask = [.minXMargin, .maxXMargin, .minYMargin]
             image.imageScaling = .scaleProportionallyUpOrDown
             image.setAccessibilityElement(false)
@@ -227,7 +229,6 @@ class MenuApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
             icon.heightAnchor.constraint(equalToConstant: 12)
         ])
         warning.view = notice
-        menu.addItem(warning)
 
         let powerRow = NSMenuItem()
         powerRow.title = "Keep Awake"
@@ -237,6 +238,7 @@ class MenuApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
         item.button?.imagePosition = .imageOnly
         powerRow.view = header
         menu.addItem(powerRow)
+        menu.addItem(warning)
         menu.addItem(.separator())
         let loginRow = NSMenuItem()
         loginRow.title = startup.title
