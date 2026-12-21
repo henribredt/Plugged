@@ -78,6 +78,28 @@ private final class SwitchMotion: ObservableObject {
     }
 }
 
+// Use an AppKit tooltip so hovering works while NSMenu tracks the pointer.
+private struct BatteryIndicator: NSViewRepresentable {
+    let image: NSImage
+    let active: Bool
+
+    func makeNSView(context: Context) -> NSImageView {
+        let view = NSImageView(image: image)
+        view.imageScaling = .scaleProportionallyDown
+        view.toolTip = "Your Mac is running on battery. Keep Awake still works without the power adapter."
+        view.setAccessibilityLabel("Power adapter disconnected")
+        return view
+    }
+
+    func sizeThatFits(_ proposal: ProposedViewSize, nsView: NSImageView, context: Context) -> CGSize? {
+        CGSize(width: 15, height: 14)
+    }
+
+    func updateNSView(_ view: NSImageView, context: Context) {
+        view.contentTintColor = active ? .systemOrange : NSColor.labelColor.withAlphaComponent(0.55)
+    }
+}
+
 private struct PowerRow: View {
     @Environment(\.colorScheme) private var colorScheme
     let state: MenuState
@@ -178,41 +200,36 @@ private struct PowerRow: View {
                 .offset(x: -1) // Align the visible letter edge with the menu separator.
                 .help(statusHelp)
             if state.installed && state.onBattery, let icon = Self.unpluggedIcon {
-                Image(nsImage: icon)
-                    .renderingMode(.template)
-                    .resizable()
-                    .scaledToFit()
-                    .frame(width: 15, height: 14)
-                    .padding(.leading, 2)
-                    .foregroundStyle(state.active ? Color(nsColor: .systemOrange) : Color.primary.opacity(0.55))
-                    .help("Your Mac is running on battery. Keep Awake still works without the power adapter.")
+                BatteryIndicator(image: icon, active: state.active)
+                    .padding(.leading, 1)
             }
             Spacer(minLength: 0)
-            track.help(statusHelp)
+            track
+                .help(statusHelp)
+                .contentShape(Rectangle())
+                .gesture(DragGesture(minimumDistance: 0)
+                    .onChanged { value in
+                        guard !state.pending, abs(value.translation.width) >= 4 || motion.dragStart != nil else { return }
+                        let start = motion.dragStart ?? motion.position
+                        motion.dragStart = start
+                        motion.move(to: min(1, max(0, start + value.translation.width / travel)), animated: false)
+                    }
+                    .onEnded { value in
+                        let dx = value.translation.width
+                        motion.dragStart = nil
+                        guard !state.pending else { return }
+                        motion.move(to: on ? 1 : 0, animated: true)
+                        guard abs(value.translation.height) < 24 else { return }
+                        if abs(dx) < 4 || (abs(dx) >= 9 && (dx > 0) != on) { change() }
+                    })
+                .accessibilityRepresentation {
+                    Toggle(label, isOn: Binding(get: { on }, set: { if $0 != on { change() } }))
+                        .disabled(state.pending)
+                        .accessibilityHint(state.onBattery ? "Power adapter disconnected" : "")
+                }
         }
         .padding(.horizontal, 16)
         .frame(height: 44)
-        .contentShape(Rectangle())
-        .gesture(DragGesture(minimumDistance: 0)
-            .onChanged { value in
-                guard !state.pending, abs(value.translation.width) >= 4 || motion.dragStart != nil else { return }
-                let start = motion.dragStart ?? motion.position
-                motion.dragStart = start
-                motion.move(to: min(1, max(0, start + value.translation.width / travel)), animated: false)
-            }
-            .onEnded { value in
-                let dx = value.translation.width
-                motion.dragStart = nil
-                guard !state.pending else { return }
-                motion.move(to: on ? 1 : 0, animated: true)
-                guard abs(value.translation.height) < 24 else { return }
-                if abs(dx) < 4 || (abs(dx) >= 9 && (dx > 0) != on) { change() }
-            })
-        .accessibilityRepresentation {
-            Toggle(label, isOn: Binding(get: { on }, set: { if $0 != on { change() } }))
-                .disabled(state.pending)
-                .accessibilityHint(state.onBattery ? "Power adapter disconnected" : "")
-        }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }
@@ -294,6 +311,15 @@ class MenuApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
             image.setAccessibilityElement(false)
             canvas.addSubview(image)
         }
+        // Limit the hit area to the laptop, excluding the transparent image padding.
+        let laptopButton = NSButton(frame: NSRect(x: 54, y: 17, width: 140, height: 76))
+        laptopButton.autoresizingMask = [.minXMargin, .maxXMargin]
+        laptopButton.isTransparent = true
+        laptopButton.title = ""
+        laptopButton.setAccessibilityElement(false)
+        laptopButton.target = self
+        laptopButton.action = #selector(change)
+        canvas.addSubview(laptopButton)
         artwork.view = canvas
         menu.addItem(artwork)
         menu.addItem(.separator())
@@ -576,7 +602,7 @@ class MenuApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
         notifyHelper()
     }
 
-    private func change() {
+    @objc private func change() {
         guard lastState?.pending != true else { return }
         guard installed else { menu.cancelTracking(); install(); return }
         do { try setKeepAwake(!enabled) }
