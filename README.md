@@ -1,12 +1,14 @@
 ![Keep your MacBook awake with the lid closed. The full Plugged menu shows Keep Awake on and Open at Login checked.](docs/plugged.png)
 
-## How I build apps from my phone
+## About Plugged
 
-I leave my MacBook plugged in on my desk at home, connected to Wi-Fi and running Codex. Before I head out, I turn on **Keep Awake** in Plugged and close the lid.
+Plugged is a macOS menu bar app for turning a spare MacBook into a remote workstation.
 
-On the go, I open [Codex in the ChatGPT mobile app](https://openai.com/index/work-with-codex-from-anywhere/) and pick up the same conversation. I can ask Codex to change a screen, review a screenshot on my phone, and ask for another tweak. The code, builds, and tests stay on my MacBook.
+- **No external monitor required.** Disconnect Screen Sharing and leave builds, tests, or a local server running.
+- **One switch for the whole Mac.** Turn Keep Awake on or off for all apps at once. The screen can still lock.
+- **Remembers your setting.** Keep Awake stays on after you quit the menu or restart your Mac.
 
-Plugged also works with other coding agents, long-running builds, and home servers.
+I built Plugged because my coding agent went offline every time I ended a Screen Sharing session. Now I leave my MacBook plugged in at home. If a test fails while I’m out, I can review the result in [Codex](https://openai.com/index/work-with-codex-from-anywhere/) on my phone and ask it to try a fix on the same Mac.
 
 ## Install
 
@@ -23,7 +25,7 @@ Choose **Install & Enable** to approve the system-wide helper and turn on Keep A
 ## Before you close the lid
 
 - **Test remote access first.** Plugged controls sleep. Your remote app handles the connection.
-- **Unplugging, quitting the menu, or restarting leaves Keep Awake on.** Turn it off before putting your MacBook in a bag to avoid heat and battery drain.
+- **Unplugging leaves Keep Awake on.** Turn it off before packing your MacBook away to avoid heat and battery drain.
 - **To uninstall**, open the lid and choose **Uninstall Power Helper…** before deleting Plugged.
 
 The helper uses an undocumented macOS setting that may change with updates. [How it works and how to restore sleep](HELPER.md) · [MIT license](LICENSE)
