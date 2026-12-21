@@ -36,11 +36,11 @@ info = dict(CFBundleName="Plugged", CFBundleExecutable="Plugged",
             CFBundleIdentifier=setting("PRODUCT_BUNDLE_IDENTIFIER"),
             CFBundleShortVersionString=setting("MARKETING_VERSION"),
             CFBundleVersion=setting("CURRENT_PROJECT_VERSION"),
-            CFBundleIconFile="Frost.icns", CFBundlePackageType="APPL",
+            CFBundleIconFile="Plugged.icns", CFBundlePackageType="APPL",
             LSUIElement=True, LSMinimumSystemVersion=setting("MACOSX_DEPLOYMENT_TARGET"))
 Path(sys.argv[1]).write_bytes(plistlib.dumps(info))
 PY
-cp Awake.png Inactive.png docs/Frost.icns "$contents/Resources/"
+cp Awake.png Inactive.png docs/Plugged.icns "$contents/Resources/"
 target=$(plutil -extract LSMinimumSystemVersion raw "$contents/Info.plist")
 echo "Building Plugged for $(uname -m)…"
 xcrun swiftc -swift-version 5 -O -target "$(uname -m)-apple-macosx$target" \
