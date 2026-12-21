@@ -18,7 +18,7 @@ If you don’t have the tools, run `xcode-select --install` in Terminal and wait
 
 ### 2. Build and open Plugged
 
-Paste this into Terminal to build Plugged locally and open it from Applications.
+Paste the command into Terminal to build Plugged locally and open it from Applications.
 
 ```sh
 git clone https://github.com/henribredt/Plugged.git && cd Plugged && sh Build.command --install
