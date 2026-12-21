@@ -184,7 +184,7 @@ private struct PowerRow: View {
                     .scaledToFit()
                     .frame(width: 15, height: 14)
                     .padding(.leading, 2)
-                    .foregroundStyle(Color(nsColor: .systemOrange))
+                    .foregroundStyle(state.active ? Color(nsColor: .systemOrange) : Color.primary.opacity(0.55))
                     .help("Your Mac is running on battery. Keep Awake still works without the power adapter.")
             }
             Spacer(minLength: 0)
