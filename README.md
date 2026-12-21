@@ -10,15 +10,33 @@ Plugged is a macOS menu bar app that **keeps your MacBook awake with the lid clo
 
 ## Install
 
-You’ll need macOS 13+, administrator access, and Apple Command Line Tools with the macOS 26 SDK or newer. Install the tools with `xcode-select --install` if needed.
+### 1. Check requirements
+
+You need macOS 13 or later, administrator access, and Apple’s Command Line Tools with the macOS 26 SDK or newer. You don’t need full Xcode or an Apple developer account.
+
+If you don’t have the tools, run `xcode-select --install` in Terminal and wait for installation to finish.
+
+### 2. Build and open Plugged
+
+Paste this into Terminal. The [build script](Build.command) runs locally and opens Plugged from Applications.
 
 ```sh
 git clone https://github.com/henribredt/Plugged.git && cd Plugged && sh Build.command --install
 ```
 
-Already cloned? Run `sh Build.command --install` in the project folder. The [script](Build.command) builds locally without full Xcode or a developer account. If Finder opens instead of Plugged, drag the app into Applications and open it there.
+<details>
+<summary>Already cloned the repo, or did Finder open instead?</summary>
 
-Choose **Install & Enable** to approve the system-wide helper and turn on Keep Awake and Open at Login.
+- **Already cloned?** Run `sh Build.command --install` from the Plugged folder.
+- **Finder opened?** Drag **Plugged.app** into **Applications** and open it there. If you’re replacing an existing copy, choose **Quit Plugged… → Quit Menu** first.
+
+</details>
+
+### 3. Enable Keep Awake
+
+Click **Install & Enable** and approve the macOS administrator prompt. This installs the system-wide power helper and turns on **Keep Awake** and **Open at Login**.
+
+A filled lightning bolt in the menu bar means Keep Awake is active.
 
 ## Before you close the lid
 
