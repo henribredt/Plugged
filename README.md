@@ -1,4 +1,4 @@
-![Keep your MacBook awake with the lid closed so your AI coding agent can keep working. Use the agent’s remote app on your phone or tablet. The full Plugged menu shows Keep Awake on and Open at Login checked.](docs/plugged.png)
+![Keep your MacBook awake with the lid closed so your AI coding agents keep running. Control them through their mobile apps. The full Plugged menu shows Keep Awake on and Open at Login checked.](docs/plugged.png)
 
 # Plugged
 
@@ -44,8 +44,6 @@ A filled lightning bolt in the menu bar means Keep Awake is active.
 - **How it works** — The helper uses an undocumented macOS setting that may change with updates.
 - **Uninstall** — Open the lid and choose **Uninstall Power Helper…** before deleting Plugged.
 
-Plugged is open source. Before installing, you can review the code yourself or ask an AI assistant to walk you through what the [installer](Build.command) and [power helper](helper.sh) do.
-
-*Works on my machine. Use at your own risk.*
+*Works on my machine. Use at your own risk.* Plugged is open source, so ask your AI assistant to walk you through the [installer](Build.command) and [power helper](helper.sh) before installing.
 
 [Power helper and sleep recovery](HELPER.md) · [MIT license](LICENSE)
