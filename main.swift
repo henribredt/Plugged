@@ -256,27 +256,21 @@ class MenuApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         artwork.view = canvas
         menu.addItem(artwork)
-        let batteryView = NSView(frame: NSRect(x: 0, y: 0, width: 248, height: 42))
+        let batteryView = NSView(frame: NSRect(x: 0, y: 0, width: 248, height: 24))
         batteryView.autoresizingMask = [.width]
         let batteryIcon = NSImageView()
         batteryIcon.image = unpluggedIcon()
         batteryIcon.imageScaling = .scaleProportionallyDown
         batteryIcon.contentTintColor = .systemOrange
-        batteryIcon.setAccessibilityElement(false)
-        let batteryLabel = NSTextField(labelWithString: "Power adapter disconnected")
-        batteryLabel.font = .systemFont(ofSize: 11)
-        batteryLabel.textColor = .secondaryLabelColor
-        let batteryStatus = NSStackView(views: [batteryIcon, batteryLabel])
-        batteryStatus.orientation = .vertical
-        batteryStatus.alignment = .centerX
-        batteryStatus.spacing = 2
-        batteryStatus.translatesAutoresizingMaskIntoConstraints = false
-        batteryView.addSubview(batteryStatus)
+        batteryIcon.setAccessibilityElement(true)
+        batteryIcon.setAccessibilityLabel("Power adapter disconnected")
+        batteryIcon.translatesAutoresizingMaskIntoConstraints = false
+        batteryView.addSubview(batteryIcon)
         NSLayoutConstraint.activate([
             batteryIcon.widthAnchor.constraint(equalToConstant: 16),
             batteryIcon.heightAnchor.constraint(equalToConstant: 15),
-            batteryStatus.centerXAnchor.constraint(equalTo: batteryView.centerXAnchor),
-            batteryStatus.centerYAnchor.constraint(equalTo: batteryView.centerYAnchor, constant: -5)
+            batteryIcon.centerXAnchor.constraint(equalTo: batteryView.centerXAnchor),
+            batteryIcon.centerYAnchor.constraint(equalTo: batteryView.centerYAnchor, constant: -4)
         ])
         batteryRow.isHidden = true
         batteryRow.view = batteryView
