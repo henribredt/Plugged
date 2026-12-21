@@ -446,6 +446,7 @@ class MenuApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
             header.rootView = powerRow(for: state)
             if item.button?.image == nil || (!state.pending && lastState?.active != state.active) {
                 item.button?.image = NSImage(systemSymbolName: state.active ? "bolt.fill" : "bolt", accessibilityDescription: "Plugged")
+                item.button?.alphaValue = state.active ? 1 : 0.55
             }
             item.button?.setAccessibilityLabel("Plugged — " + state.title + (state.onBattery ? " — Power adapter disconnected" : ""))
             lastState = state
