@@ -1,8 +1,12 @@
 ![Keep your MacBook awake with the lid closed. The full Plugged menu shows Keep Awake on and Open at Login checked.](docs/plugged.png)
 
-# Plugged
+## How I build apps from my phone
 
-**Plugged keeps your MacBook awake with the lid closed.** Leave a coding agent running and control it from your phone or tablet through its remote app. Builds and local servers keep running too.
+I leave my MacBook plugged in on my desk at home, connected to Wi-Fi and running Codex. Before I head out, I turn on **Keep Awake** in Plugged and close the lid.
+
+On the go, I open [Codex in the ChatGPT mobile app](https://openai.com/index/work-with-codex-from-anywhere/) and pick up the same conversation. I can ask Codex to change a screen, review a screenshot on my phone, and ask for another tweak. The code, builds, and tests stay on my MacBook.
+
+Plugged also works with other coding agents, long-running builds, and home servers.
 
 ## Install
 
