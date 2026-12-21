@@ -119,8 +119,8 @@ private struct PowerRow: View {
         ZStack {
             Capsule().fill(LinearGradient(
                 colors: colorScheme == .dark
-                    ? [Color(white: 0.12), Color(white: 0.17)]
-                    : [Color(white: 0.42), Color(white: 0.32)],
+                    ? [Color(red: 0.15, green: 0.16, blue: 0.18), Color(red: 0.105, green: 0.11, blue: 0.13)]
+                    : [Color(red: 0.42, green: 0.43, blue: 0.46), Color(red: 0.33, green: 0.34, blue: 0.38)],
                 startPoint: .top, endPoint: .bottom))
             Capsule().strokeBorder(LinearGradient(colors: [.white.opacity(0.09), .white.opacity(0.23)],
                                                   startPoint: .top, endPoint: .bottom), lineWidth: 0.75)
@@ -134,7 +134,7 @@ private struct PowerRow: View {
                 .overlay {
                     Image(systemName: "power")
                         .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(Color(white: colorScheme == .dark ? 0.32 : 0.13))
+                        .foregroundStyle(Color(red: 0.19, green: 0.20, blue: 0.23))
                 }
                 .offset(x: thumbOffset)
         }
@@ -178,6 +178,33 @@ private struct PowerRow: View {
     }
 }
 
+// Keep the native menu material, with a single tint behind all menu items.
+private final class MenuTint: NSView {
+    override func hitTest(_ point: NSPoint) -> NSView? { nil }
+    override func viewDidChangeEffectiveAppearance() {
+        super.viewDidChangeEffectiveAppearance()
+        needsDisplay = true
+    }
+    override func draw(_ dirtyRect: NSRect) {
+        let dark = effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+        (dark ? NSColor(srgbRed: 0.105, green: 0.11, blue: 0.13, alpha: 0.68)
+              : NSColor(srgbRed: 0.94, green: 0.945, blue: 0.96, alpha: 0.65)).setFill()
+        NSBezierPath(roundedRect: bounds, xRadius: 12, yRadius: 12).fill()
+    }
+}
+
+private final class ArtworkView: NSView {
+    private let tint = MenuTint()
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        tint.removeFromSuperview()
+        guard let content = window?.contentView else { return }
+        tint.frame = content.bounds
+        tint.autoresizingMask = [.width, .height]
+        content.addSubview(tint, positioned: .below, relativeTo: nil)
+    }
+}
+
 class MenuApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
     let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
     private let glow = NSImageView()
@@ -209,15 +236,20 @@ class MenuApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(powerRow)
 
         let artwork = NSMenuItem()
-        let canvas = NSView(frame: NSRect(x: 0, y: 0, width: 248, height: 102))
+        let canvas = ArtworkView(frame: NSRect(x: 0, y: 0, width: 248, height: 102))
         canvas.autoresizingMask = [.width]
         let laptop = NSImageView()
         laptop.image = NSImage(named: "Inactive")
         glow.image = NSImage(named: "Awake")
-        glow.wantsLayer = true
         for image in [laptop, glow] {
             image.frame = NSRect(x: 41, y: -30, width: 166, height: 166)
             image.autoresizingMask = [.minXMargin, .maxXMargin, .minYMargin]
+            image.wantsLayer = true
+            // Lift the graphite midtones while preserving the dark bolt and white glow.
+            if let finish = CIFilter(name: "CIGammaAdjust") {
+                finish.setValue(0.88, forKey: "inputPower")
+                image.contentFilters = [finish]
+            }
             image.imageScaling = .scaleProportionallyUpOrDown
             image.setAccessibilityElement(false)
             canvas.addSubview(image)
