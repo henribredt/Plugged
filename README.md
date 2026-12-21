@@ -1,4 +1,4 @@
-![Plugged keeps your MacBook awake with the lid closed. The menu shows Keep Awake on and Open at Login checked.](docs/plugged.png)
+![Turn your MacBook into an always-on AI development server. Keep the lid closed and your agents running. No external monitor required. The menu shows Keep Awake on and Open at Login checked.](docs/plugged.png)
 
 # Plugged
 
