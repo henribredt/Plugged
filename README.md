@@ -44,6 +44,6 @@ A filled lightning bolt in the menu bar means Keep Awake is active.
 - **Power helper** — Plugged installs a small helper that runs with administrator privileges and uses an undocumented macOS setting to prevent sleep with the lid closed.
 - **Uninstall** — Open the lid and choose **Uninstall Power Helper…** before deleting Plugged.
 
-Plugged is open source. Before you decide whether to install it, ask your AI agent to review the [build script](Build.command) and [power helper](helper.sh) and explain what they change on your Mac.
+Plugged is open source. If you’d like a quick sanity check before installing, you can ask your AI agent to review the entire codebase and explain what Plugged changes on your Mac.
 
 [How the power helper works](HELPER.md) · [Restore normal sleep](HELPER.md#restore-normal-sleep) · [MIT license](LICENSE)
