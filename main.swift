@@ -300,6 +300,22 @@ class MenuApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
     }
 
+    private func menuBarIcon(active: Bool, onBattery: Bool) -> NSImage? {
+        guard let bolt = NSImage(systemSymbolName: active ? "bolt.fill" : "bolt",
+                                 accessibilityDescription: "Plugged") else { return nil }
+        guard active && onBattery else { return bolt }
+
+        // A non-template image keeps the battery color in the status bar.
+        let icon = NSImage(size: bolt.size, flipped: false) { rect in
+            bolt.draw(in: rect)
+            NSColor.systemOrange.setFill()
+            rect.fill(using: .sourceIn)
+            return true
+        }
+        icon.isTemplate = false
+        return icon
+    }
+
     private func unpluggedIcon() -> NSImage? {
         guard let plug = NSImage(systemSymbolName: "powerplug.fill", accessibilityDescription: nil)?
             .withSymbolConfiguration(.init(pointSize: 15, weight: .medium)) else {
@@ -444,8 +460,9 @@ class MenuApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 motion.move(to: state.enabled ? 1 : 0, animated: menuOpen && lastState != nil)
             }
             header.rootView = powerRow(for: state)
-            if item.button?.image == nil || (!state.pending && lastState?.active != state.active) {
-                item.button?.image = NSImage(systemSymbolName: state.active ? "bolt.fill" : "bolt", accessibilityDescription: "Plugged")
+            let iconChanged = lastState?.active != state.active || lastState?.onBattery != state.onBattery
+            if item.button?.image == nil || (!state.pending && (iconChanged || lastState?.pending == true)) {
+                item.button?.image = menuBarIcon(active: state.active, onBattery: state.onBattery)
                 item.button?.alphaValue = state.active ? 1 : 0.55
             }
             item.button?.setAccessibilityLabel("Plugged — " + state.title + (state.onBattery ? " — Power adapter disconnected" : ""))
