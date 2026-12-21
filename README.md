@@ -36,10 +36,13 @@ git clone https://github.com/henribredt/Plugged.git && cd Plugged && sh Build.co
 
 Click **Install & Enable** and approve the macOS administrator prompt. This installs the system-wide power helper and turns on **Keep Awake** and **Open at Login**.
 
-A filled lightning bolt means Keep Awake is active. For remote access, test your remote app before you leave.
+A filled lightning bolt in the menu bar means Keep Awake is active.
 
-> **Keep Awake stays on even on battery.** Turn it off before packing your MacBook away to avoid heat and battery drain.
+## Good to know
 
-**Uninstall** — Open the lid and choose **Uninstall Power Helper…** before deleting Plugged.
+- **Battery** — Unplugging won’t turn Keep Awake off. Switch it off before packing your MacBook away to avoid heat and battery drain.
+- **Remote access** — Plugged keeps your Mac awake. Test your remote app’s connection before you leave.
+- **macOS updates** — The helper uses an undocumented setting that may change with updates.
+- **Uninstall** — Open the lid and choose **Uninstall Power Helper…** before deleting Plugged.
 
-The helper uses an undocumented macOS setting that may change with updates. [How it works and how to restore sleep](HELPER.md) · [MIT license](LICENSE)
+[How it works and how to restore sleep](HELPER.md) · [MIT license](LICENSE)
