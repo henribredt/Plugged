@@ -1,12 +1,12 @@
-![Keep your MacBook awake with the lid closed so your AI coding agents keep running. Control them through their mobile apps. The full Plugged menu shows Keep Awake on and Open at Login checked.](docs/plugged.png)
+![Turn a spare MacBook into an always-on AI development server. The Plugged menu shows Keep Awake on and Open at Login checked.](docs/plugged.png)
 
 # Plugged
 
-Plugged is a macOS menu bar app that **keeps your MacBook awake with the lid closed**. No external monitor required. The screen can lock while your apps keep running.
+Use a spare MacBook as an **always-on AI development server** without buying a Mac mini. Plugged is a macOS menu bar app that keeps your MacBook awake with the lid closed. No external monitor required.
 
-- **Keep coding on the go.** Start a task with your AI coding agent and leave your MacBook plugged in at home with the lid closed. If your agent supports remote access, use its app to review changes and send follow-up instructions from your phone or tablet.
-- **Let long jobs finish.** Close the lid while a build, video export, or download runs.
-- **Host a local service.** Keep a development server or AI model available to other devices on your network.
+**Code from your phone or tablet.** Leave your MacBook plugged in and online at home. If your coding agent supports remote access, enable it, turn on Keep Awake and close the lid. Use your agent’s mobile app to start tasks, review changes and run tests on your Mac.
+
+Your screen can stay locked while your agent works, builds finish and local development servers keep running.
 
 ## Install
 
