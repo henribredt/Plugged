@@ -42,9 +42,9 @@ A filled lightning bolt in the menu bar means Keep Awake is active.
 
 I almost sold my old MacBook Air. Now it’s my development server for iOS apps and other projects. I keep my project files there and my personal data off it, so I’m comfortable giving Codex Full Disk Access and letting it control the Mac. Plugged keeps it awake at home with the lid closed.
 
-On the go, I connect to Codex from my iPhone or iPad. I ask it to build the app, run it in Simulator and send me screenshots. With my setup, I can even ask it to install a fresh build on the device I’m holding.
+From my iPhone or iPad, I ask Codex to build the app on my MacBook, run it in Simulator and send me screenshots. When my device is on the same network as the MacBook, I can also have Codex install the build directly on it and try out the changes right away.
 
-My favorite part is polishing the UI on iPad. If a button looks a few pixels off, I mark up a screenshot with Apple Pencil and send it back to Codex. It’s a fun way to get the details right from anywhere.
+My favorite part is polishing the UI on iPad. If a button looks a few pixels off, I mark up a screenshot with Apple Pencil and send it back to Codex. It’s a fun way to get the details right.
 
 ## Good to know
 
