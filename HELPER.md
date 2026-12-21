@@ -1,5 +1,7 @@
 # Power helper review
 
+The helper uses `pmset -a disablesleep 1` to prevent sleep and `pmset -a disablesleep 0` to allow it again. The `disablesleep` option is undocumented and its behavior may change with macOS updates.
+
 ## What runs with privileges
 
 Xcode runs [generate.py](generate.py) to package the checked-in shell source inside a launchd property list. The Base64 data is a transport encoding. You can inspect the complete script in [helper.sh](helper.sh).

@@ -18,7 +18,9 @@ If you don’t have the tools, run `xcode-select --install` in Terminal and wait
 
 ### 2. Build and open Plugged
 
-Paste this into Terminal. The [build script](Build.command) runs locally and opens Plugged from Applications.
+Plugged is open source. Curious what gets installed? Ask your AI assistant to walk you through the [build script](Build.command) and [power helper](helper.sh).
+
+Paste this into Terminal to build Plugged locally and open it from Applications.
 
 ```sh
 git clone https://github.com/henribredt/Plugged.git && cd Plugged && sh Build.command --install
@@ -40,10 +42,8 @@ A filled lightning bolt in the menu bar means Keep Awake is active.
 
 ## Good to know
 
-- **On battery** — Keep Awake stays on when you unplug your MacBook. A crossed-out plug appears in the Plugged menu. Switch Keep Awake off before packing your MacBook away to avoid heat buildup and battery drain.
-- **How it works** — The helper uses an undocumented macOS setting that may change with updates.
-- **Uninstall** — Open the lid and choose **Uninstall Power Helper…** before deleting Plugged.
+- **On battery** — Keep Awake stays on when you unplug your MacBook. A crossed-out plug appears in the menu. Turn Keep Awake off before packing your MacBook away to avoid heat buildup and battery drain.
+- **Quitting Plugged** — **Quit Menu** leaves Keep Awake unchanged. **Quit All** turns it off.
+- **Uninstalling** — Open the lid and choose **Uninstall Power Helper…** before deleting Plugged.
 
-*Works on my machine. Use at your own risk.* Plugged is open source, so ask your AI assistant to walk you through the [installer](Build.command) and [power helper](helper.sh) before installing.
-
-[Power helper and sleep recovery](HELPER.md) · [MIT license](LICENSE)
+[How the power helper works](HELPER.md) · [Restore normal sleep](HELPER.md#restore-normal-sleep) · [MIT license](LICENSE)
