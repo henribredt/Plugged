@@ -1,5 +1,7 @@
 import Cocoa
 import IOKit
+import IOKit.ps
+import notify
 import SwiftUI
 
 let folder = "/Library/Application Support/Plugged"
@@ -208,6 +210,8 @@ private final class ArtworkView: NSView {
 class MenuApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
     let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
     private let glow = NSImageView()
+    private var powerToken: Int32?
+    private var onBattery: Bool?
     private var menuOpen = false
     private var quitRequestedAt: Date?
     private var lastState: MenuState?
@@ -291,13 +295,34 @@ class MenuApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
         item.menu = menu
         // At login, recheck the same saved preference the daemon reads at boot.
         if installed { notifyHelper() }
-        refresh()
-        let timer = Timer(timeInterval: 2, repeats: true) { [weak self] _ in self?.refresh() }
+        var token: Int32 = 0
+        if notify_register_dispatch(kIOPSNotifyPowerSource, &token, .main, { [weak self] _ in
+            self?.refreshPowerSource()
+        }) == NOTIFY_STATUS_OK {
+            powerToken = token
+        }
+        refreshPowerSource()
+        // Also resync on the existing helper timer in case a notification was missed.
+        let timer = Timer(timeInterval: 2, repeats: true) { [weak self] _ in self?.refreshPowerSource() }
         RunLoop.main.add(timer, forMode: .common)
         if !installed { install() }
         if CommandLine.arguments.contains("--show-menu") {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { self.item.button?.performClick(nil) }
         }
+    }
+
+    func applicationWillTerminate(_ notification: Notification) {
+        if let powerToken { notify_cancel(powerToken) }
+    }
+
+    private func refreshPowerSource() {
+        if let snapshot = IOPSCopyPowerSourcesInfo()?.takeRetainedValue(),
+           let source = IOPSGetProvidingPowerSourceType(snapshot)?.takeUnretainedValue() {
+            onBattery = (source as String) == kIOPMBatteryPowerKey
+        } else {
+            onBattery = nil
+        }
+        refresh()
     }
 
     private func menuBarIcon(active: Bool, onBattery: Bool) -> NSImage? {
@@ -343,7 +368,7 @@ class MenuApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     func menuWillOpen(_ menu: NSMenu) {
         menuOpen = true
-        refresh()
+        refreshPowerSource()
     }
 
     private var menuTimer: Timer?
@@ -432,10 +457,12 @@ class MenuApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let stamp = (try? manager.attributesOfItem(atPath: path)[.modificationDate] as? Date) ?? .distantPast
         let status = (try? String(contentsOfFile: path, encoding: .utf8)) ?? ""
         let batterySupported = manager.fileExists(atPath: folder + "/wake")
-        let state = MenuState.read(installed: installed, enabled: enabled,
+        var state = MenuState.read(installed: installed, enabled: enabled,
                                    login: manager.fileExists(atPath: login),
                                    status: status, batterySupported: batterySupported, sleepDisabled: sleepDisabled(),
                                    age: -stamp.timeIntervalSinceNow)
+        // The helper confirms the sleep override, but its power reading may lag the system.
+        if let onBattery { state.onBattery = onBattery }
         if let requested = quitRequestedAt {
             // Wait for a new helper report, including when a toggle was in flight.
             let action = status.split(whereSeparator: { $0.isWhitespace }).last

@@ -5,7 +5,7 @@ The helper uses `pmset -a disablesleep 1` to prevent sleep and `pmset -a disable
 ## What happens when you use Plugged
 
 - **Install & Enable** installs a system service with administrator approval, enables Keep Awake and turns on Open at Login.
-- **Keep Awake** works on battery and external power. Unplugging leaves the setting unchanged. The crossed-out plug appears when the helper reports battery power.
+- **Keep Awake** works on battery and external power. Unplugging leaves the setting unchanged. The menu app listens for macOS power-source changes even when the menu is closed. On battery, the active bolt turns orange and the menu shows a crossed-out plug.
 - **Quit Menu** closes the menu app and leaves the setting unchanged. **Quit All** turns Keep Awake off and waits for the helper to confirm it has released its override. The helper stays installed.
 - **After a restart**, macOS starts the helper, which reads the saved setting. Open at Login controls only whether the menu app launches when you sign in.
 - **Uninstall** — Choose Uninstall Power Helper… before deleting Plugged. Removal stops the service, restores sleep if Plugged owns the override, and removes the helper files and login item. Restoring sleep can disconnect a remote session.
@@ -35,7 +35,7 @@ The helper uses a fixed system search path and fixed commands. It never executes
 - The marker is written before requesting the override. Plugged checks the result with `ioreg` and keeps the marker until it verifies sleep is allowed again. A failed reset is retried on subsequent polls.
 - Unknown power readings or a malformed toggle trigger a release attempt. A stale status is shown as unverified. If the job cannot run, a persisted override may require [manual recovery](#restore-normal-sleep).
 - macOS provides one shared setting. The marker cannot distinguish changes made by other utilities while Plugged is active. Avoid running multiple tools that control this setting.
-- The battery indicator can take several seconds to appear. Plugged cannot wake a Mac that has already gone to sleep or unlock FileVault after a restart.
+- If macOS cannot report the current power source, the app falls back to the helper’s last fresh reading. Plugged cannot wake a Mac that has already gone to sleep or unlock FileVault after a restart.
 
 ## Validation
 
