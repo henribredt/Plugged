@@ -144,14 +144,50 @@ private struct PowerRow: View {
         .transaction { $0.animation = nil }
     }
 
+    private static let unpluggedIcon: NSImage? = {
+        guard let plug = NSImage(systemSymbolName: "powerplug.fill", accessibilityDescription: nil)?
+            .withSymbolConfiguration(.init(pointSize: 15, weight: .medium)) else {
+            return NSImage(systemSymbolName: "cable.connector.slash", accessibilityDescription: "Power adapter disconnected")
+        }
+        let icon = NSImage(size: NSSize(width: 22, height: 20), flipped: false) { rect in
+            plug.draw(at: NSPoint(x: rect.midX - plug.size.width / 2, y: rect.midY - plug.size.height / 2),
+                      from: .zero, operation: .sourceOver, fraction: 1)
+            guard let context = NSGraphicsContext.current?.cgContext else { return false }
+            context.setLineCap(.round)
+            context.setStrokeColor(NSColor.black.cgColor)
+            let slash = [CGPoint(x: 3, y: 18), CGPoint(x: 19, y: 2)]
+            // Leave a transparent gutter so the slash stays legible on either menu material.
+            context.setBlendMode(.clear)
+            context.setLineWidth(3.5)
+            context.strokeLineSegments(between: slash)
+            context.setBlendMode(.normal)
+            context.setLineWidth(1.5)
+            context.strokeLineSegments(between: slash)
+            return true
+        }
+        icon.isTemplate = true
+        return icon
+    }()
+
     var body: some View {
         let label = state.installed ? "Keep Awake" : "Install Power Helper…"
-        HStack(alignment: .center, spacing: 8) {
+        let statusHelp = state.installed ? state.title + " — " + state.detail : label
+        HStack(alignment: .center, spacing: 5) {
             Text(state.installed ? "Keep Awake" : "Install Helper")
                 .font(.system(size: 16, weight: .semibold))
                 .offset(x: -1) // Align the visible letter edge with the menu separator.
+                .help(statusHelp)
+            if state.installed && state.onBattery, let icon = Self.unpluggedIcon {
+                Image(nsImage: icon)
+                    .renderingMode(.template)
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 14, height: 13)
+                    .foregroundStyle(Color(nsColor: .systemOrange))
+                    .help("Your Mac is running on battery. Keep Awake still works without the power adapter.")
+            }
             Spacer(minLength: 0)
-            track
+            track.help(statusHelp)
         }
         .padding(.horizontal, 16)
         .frame(height: 44)
@@ -174,8 +210,8 @@ private struct PowerRow: View {
         .accessibilityRepresentation {
             Toggle(label, isOn: Binding(get: { on }, set: { if $0 != on { change() } }))
                 .disabled(state.pending)
+                .accessibilityHint(state.onBattery ? "Power adapter disconnected" : "")
         }
-        .help(state.installed ? state.title + " — " + state.detail : label)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }
@@ -223,7 +259,6 @@ class MenuApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
     private let menu = NSMenu(title: "Plugged")
     private lazy var startup = SettingButton("Open at Login", target: self, action: #selector(loginToggle))
-    private let batteryRow = NSMenuItem()
     private let remove = NSMenuItem(title: "Uninstall Power Helper…", action: #selector(uninstall), keyEquivalent: "")
     var installed: Bool { manager.fileExists(atPath: daemon) }
     var enabled: Bool { (try? String(contentsOfFile: flag, encoding: .utf8)) == "1" }
@@ -260,27 +295,6 @@ class MenuApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         artwork.view = canvas
         menu.addItem(artwork)
-        let batteryView = NSView(frame: NSRect(x: 0, y: 0, width: 248, height: 24))
-        batteryView.autoresizingMask = [.width]
-        let batteryIcon = NSImageView()
-        batteryIcon.image = unpluggedIcon()
-        batteryIcon.imageScaling = .scaleProportionallyDown
-        batteryIcon.contentTintColor = .systemOrange
-        batteryIcon.setAccessibilityElement(true)
-        batteryIcon.setAccessibilityLabel("Power adapter disconnected")
-        batteryIcon.toolTip = "Your Mac is running on battery. Keep Awake still works without the power adapter."
-        batteryIcon.translatesAutoresizingMaskIntoConstraints = false
-        batteryView.addSubview(batteryIcon)
-        NSLayoutConstraint.activate([
-            batteryIcon.widthAnchor.constraint(equalToConstant: 16),
-            batteryIcon.heightAnchor.constraint(equalToConstant: 15),
-            batteryIcon.centerXAnchor.constraint(equalTo: batteryView.centerXAnchor),
-            batteryIcon.centerYAnchor.constraint(equalTo: batteryView.centerYAnchor, constant: -4)
-        ])
-        batteryRow.isHidden = true
-        batteryRow.view = batteryView
-        menu.addItem(batteryRow)
-
         menu.addItem(.separator())
         let loginRow = NSMenuItem()
         loginRow.title = startup.title
@@ -338,31 +352,6 @@ class MenuApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
             return true
         }
         icon.isTemplate = false
-        return icon
-    }
-
-    private func unpluggedIcon() -> NSImage? {
-        guard let plug = NSImage(systemSymbolName: "powerplug.fill", accessibilityDescription: nil)?
-            .withSymbolConfiguration(.init(pointSize: 15, weight: .medium)) else {
-            return NSImage(systemSymbolName: "cable.connector.slash", accessibilityDescription: "Power adapter disconnected")
-        }
-        let icon = NSImage(size: NSSize(width: 22, height: 20), flipped: false) { rect in
-            plug.draw(at: NSPoint(x: rect.midX - plug.size.width / 2, y: rect.midY - plug.size.height / 2),
-                      from: .zero, operation: .sourceOver, fraction: 1)
-            guard let context = NSGraphicsContext.current?.cgContext else { return false }
-            context.setLineCap(.round)
-            context.setStrokeColor(NSColor.black.cgColor)
-            let slash = [CGPoint(x: 3, y: 18), CGPoint(x: 19, y: 2)]
-            // Leave a transparent gutter so the slash stays legible on either menu material.
-            context.setBlendMode(.clear)
-            context.setLineWidth(3.5)
-            context.strokeLineSegments(between: slash)
-            context.setBlendMode(.normal)
-            context.setLineWidth(1.5)
-            context.strokeLineSegments(between: slash)
-            return true
-        }
-        icon.isTemplate = true
         return icon
     }
 
@@ -482,7 +471,6 @@ class MenuApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
         updateGlow(active: state.active)
         if (startup.state == .on) != state.login { startup.state = state.login ? .on : .off }
         if lastState != state {
-            batteryRow.isHidden = !state.onBattery
             if lastState?.enabled != state.enabled {
                 motion.move(to: state.enabled ? 1 : 0, animated: menuOpen && lastState != nil)
             }
