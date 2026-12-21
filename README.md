@@ -8,6 +8,14 @@ Plugged is a macOS menu bar app that **keeps your MacBook awake with the lid clo
 
 Plugged also lets long builds finish and keeps local development servers available on your network.
 
+## How I use Plugged
+
+I almost sold my old MacBook Air. Now it’s my development server for iOS apps and other projects. I keep my project files there and my personal data off it, so I’m comfortable giving Codex Full Disk Access and letting it control the Mac. Plugged keeps it awake at home with the lid closed.
+
+From my iPhone or iPad, I ask Codex to build the app on my MacBook, run it in Simulator and send me screenshots. When my device is on the same network as the MacBook, I can also have Codex install the build directly on it and try out the changes right away.
+
+When I’m refining the UI, I sometimes mark up screenshots on my iPad with Apple Pencil and send them back to Codex to show where the alignment needs adjusting.
+
 ## Install
 
 ### 1. Check requirements
@@ -37,14 +45,6 @@ git clone https://github.com/henribredt/Plugged.git && cd Plugged && sh Build.co
 Click **Install & Enable** and approve the macOS administrator prompt. This installs the system-wide power helper and turns on **Keep Awake** and **Open at Login**.
 
 A filled lightning bolt in the menu bar means Keep Awake is active.
-
-## How I use Plugged
-
-I almost sold my old MacBook Air. Now it’s my development server for iOS apps and other projects. I keep my project files there and my personal data off it, so I’m comfortable giving Codex Full Disk Access and letting it control the Mac. Plugged keeps it awake at home with the lid closed.
-
-From my iPhone or iPad, I ask Codex to build the app on my MacBook, run it in Simulator and send me screenshots. When my device is on the same network as the MacBook, I can also have Codex install the build directly on it and try out the changes right away.
-
-When I’m refining the UI, I sometimes mark up screenshots on my iPad with Apple Pencil and send them back to Codex to show where the alignment needs adjusting.
 
 ## Good to know
 
