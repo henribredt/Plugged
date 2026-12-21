@@ -40,9 +40,10 @@ A filled lightning bolt in the menu bar means Keep Awake is active.
 
 ## Good to know
 
-- **Battery** — Unplugging won’t turn Keep Awake off. Switch it off before packing your MacBook away to avoid heat and battery drain.
-- **Remote access** — Plugged keeps your Mac awake. Test your remote app’s connection before you leave.
-- **macOS updates** — The helper uses an undocumented setting that may change with updates.
+- **On battery** — Keep Awake stays on when you unplug your MacBook. A crossed-out plug appears in the Plugged menu. Switch Keep Awake off before packing your MacBook away to avoid heat buildup and battery drain.
+- **How it works** — The helper uses an undocumented macOS setting that may change with updates.
 - **Uninstall** — Open the lid and choose **Uninstall Power Helper…** before deleting Plugged.
 
-[How it works and how to restore sleep](HELPER.md) · [MIT license](LICENSE)
+*Works on my machine. Use at your own risk.*
+
+[Power helper and sleep recovery](HELPER.md) · [MIT license](LICENSE)
