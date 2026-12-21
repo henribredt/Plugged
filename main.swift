@@ -236,13 +236,13 @@ class MenuApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(powerRow)
 
         let artwork = NSMenuItem()
-        let canvas = ArtworkView(frame: NSRect(x: 0, y: 0, width: 248, height: 102))
+        let canvas = ArtworkView(frame: NSRect(x: 0, y: 0, width: 248, height: 104))
         canvas.autoresizingMask = [.width]
         let laptop = NSImageView()
         laptop.image = NSImage(named: "Inactive")
         glow.image = NSImage(named: "Awake")
         for image in [laptop, glow] {
-            image.frame = NSRect(x: 41, y: -30, width: 166, height: 166)
+            image.frame = NSRect(x: 41, y: -28, width: 166, height: 166)
             image.autoresizingMask = [.minXMargin, .maxXMargin, .minYMargin]
             image.wantsLayer = true
             // Lift the graphite midtones while preserving the dark bolt and white glow.
