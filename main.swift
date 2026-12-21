@@ -146,7 +146,7 @@ private struct PowerRow: View {
         let label = state.installed ? "Keep Awake" : "Install Power Helper…"
         HStack(alignment: .center, spacing: 8) {
             Text(state.installed ? "Keep Awake" : "Install Helper")
-                .font(.system(size: 16, weight: .bold))
+                .font(.system(size: 16, weight: .semibold))
                 .offset(x: -1) // Align the visible letter edge with the menu separator.
             Spacer(minLength: 0)
             track
