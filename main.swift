@@ -264,6 +264,7 @@ class MenuApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
         batteryIcon.contentTintColor = .systemOrange
         batteryIcon.setAccessibilityElement(true)
         batteryIcon.setAccessibilityLabel("Power adapter disconnected")
+        batteryIcon.toolTip = "Your Mac is running on battery. Keep Awake still works without the power adapter."
         batteryIcon.translatesAutoresizingMaskIntoConstraints = false
         batteryView.addSubview(batteryIcon)
         NSLayoutConstraint.activate([
