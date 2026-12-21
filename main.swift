@@ -77,6 +77,7 @@ private final class SwitchMotion: ObservableObject {
 }
 
 private struct PowerRow: View {
+    @Environment(\.colorScheme) private var colorScheme
     let state: MenuState
     @ObservedObject var motion: SwitchMotion
     let change: () -> Void
@@ -117,8 +118,9 @@ private struct PowerRow: View {
     private var track: some View {
         ZStack {
             Capsule().fill(LinearGradient(
-                colors: [Color(white: 0.12 + 0.30 * motion.position),
-                         Color(white: 0.17 + 0.15 * motion.position)],
+                colors: colorScheme == .dark
+                    ? [Color(white: 0.12), Color(white: 0.17)]
+                    : [Color(white: 0.42), Color(white: 0.32)],
                 startPoint: .top, endPoint: .bottom))
             Capsule().strokeBorder(LinearGradient(colors: [.white.opacity(0.09), .white.opacity(0.23)],
                                                   startPoint: .top, endPoint: .bottom), lineWidth: 0.75)
@@ -132,7 +134,7 @@ private struct PowerRow: View {
                 .overlay {
                     Image(systemName: "power")
                         .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(Color(white: 0.32 - 0.19 * motion.position))
+                        .foregroundStyle(Color(white: colorScheme == .dark ? 0.32 : 0.13))
                 }
                 .offset(x: thumbOffset)
         }
@@ -451,7 +453,7 @@ class MenuApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
     func install() {
         guard alert("Install Plugged’s power helper?",
-                    "This turns on Keep Awake and Open at Login. A root service uses the undocumented pmset disablesleep setting and stays active after you quit the menu. It can drain the battery with the lid closed. Turn it off before packing your Mac away.",
+                    "This turns on Keep Awake and Open at Login. The helper runs with administrator privileges and keeps your Mac awake even after you quit the menu. To avoid heat buildup and battery drain, turn off Keep Awake before packing your Mac away.",
                     "Install & Enable") else { return }
         let script = """
         set -eu
