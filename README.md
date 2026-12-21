@@ -2,13 +2,11 @@
 
 # Plugged
 
-Plugged is a macOS menu bar app for turning a spare MacBook into a remote workstation.
+Plugged is a macOS menu bar app that **keeps your MacBook awake with the lid closed**. No external monitor required. The screen can lock while your apps keep running.
 
-- **No external monitor required.** Your MacBook can finish a build, run tests, or host a server with just the charger connected.
-- **One switch for the whole Mac.** Turn Keep Awake on or off for all apps at once. The screen can still lock.
-- **Remembers your setting.** Keep Awake stays on after you quit the menu or restart your Mac.
-
-I built Plugged because closing my MacBook put it to sleep and took my coding agent offline. Now I can start a test run, close the lid, and leave my MacBook plugged in at home. If a test fails while I’m out, I can ask [Codex](https://openai.com/index/work-with-codex-from-anywhere/) from my phone to fix it and run the tests again.
+- **Control a coding agent remotely.** Leave your MacBook plugged in at home. From your phone or tablet, use your agent’s remote app to review changes, give feedback, and run tests against the files on your Mac.
+- **Let long jobs finish.** Close the lid while a build, video export, or download runs.
+- **Host a local service.** Keep a development server or AI model available to other devices on your network.
 
 ## Install
 
