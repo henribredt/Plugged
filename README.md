@@ -38,6 +38,14 @@ Click **Install & Enable** and approve the macOS administrator prompt. This inst
 
 A filled lightning bolt in the menu bar means Keep Awake is active.
 
+## How I use Plugged
+
+I almost sold my old MacBook Air. Now it’s my development server for iOS apps and other projects. I keep my project files there and my personal data off it, so I’m comfortable giving Codex Full Disk Access and letting it control the Mac. Plugged keeps it awake at home with the lid closed.
+
+On the go, I connect to Codex from my iPhone or iPad. I ask it to build the app, run it in Simulator and send me screenshots. With my setup, I can even ask it to install a fresh build on the device I’m holding.
+
+My favorite part is polishing the UI on iPad. If a button looks a few pixels off, I mark up a screenshot with Apple Pencil and send it back to Codex. It’s a fun way to get the details right from anywhere.
+
 ## Good to know
 
 - **On battery** — A crossed-out plug icon in the Plugged menu lets you know your MacBook is running on battery. You can leave Keep Awake on or switch it off to save power. Before packing your MacBook away, we recommend turning it off to limit heat buildup.
