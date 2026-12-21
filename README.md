@@ -44,7 +44,7 @@ I almost sold my old MacBook Air. Now it’s my development server for iOS apps 
 
 From my iPhone or iPad, I ask Codex to build the app on my MacBook, run it in Simulator and send me screenshots. When my device is on the same network as the MacBook, I can also have Codex install the build directly on it and try out the changes right away.
 
-My favorite part is polishing the UI on iPad. If a button looks a few pixels off, I mark up a screenshot with Apple Pencil and send it back to Codex. It’s a fun way to get the details right.
+When I’m refining the UI, I sometimes mark up screenshots on my iPad with Apple Pencil and send them back to Codex to show where the alignment needs adjusting.
 
 ## Good to know
 
