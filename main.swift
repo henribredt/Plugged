@@ -107,8 +107,8 @@ private struct PowerRow: View {
         return Text(text)
             .font(.system(size: 9, weight: .semibold, design: .rounded))
             .foregroundStyle(.white.opacity(0.9))
-            // The two F glyphs give OFF more visual weight at the top left.
-            .offset(x: leading ? 0.5 : 1, y: leading ? -0.5 : 0)
+            // Optical offsets bring both legends slightly toward the thumb.
+            .offset(x: leading ? 2 : -0.5, y: leading ? -0.5 : 0)
             .frame(width: freeWidth)
             .frame(width: trackWidth, alignment: leading ? .leading : .trailing)
             .mask(Rectangle().offset(x: thumbOffset + direction * trackWidth / 2))
@@ -142,13 +142,14 @@ private struct PowerRow: View {
 
     var body: some View {
         let label = state.installed ? "Keep Awake" : "Install Power Helper…"
-        HStack(spacing: 8) {
+        HStack(alignment: .center, spacing: 8) {
             Text(state.installed ? "Keep Awake" : "Install Helper")
-                .font(.system(size: 13, weight: .medium))
+                .font(.system(size: 16, weight: .bold))
+                .offset(x: -1) // Align the visible letter edge with the menu separator.
             Spacer(minLength: 0)
             track
         }
-        .padding(.horizontal, 28)
+        .padding(.horizontal, 16)
         .frame(height: 44)
         .contentShape(Rectangle())
         .gesture(DragGesture(minimumDistance: 0)
@@ -189,22 +190,31 @@ class MenuApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
     private let menu = NSMenu(title: "Plugged")
     private lazy var startup = SettingButton("Open at Login", target: self, action: #selector(loginToggle))
-    private let batteryIcon = NSImageView()
+    private let batteryRow = NSMenuItem()
     private let remove = NSMenuItem(title: "Uninstall Power Helper…", action: #selector(uninstall), keyEquivalent: "")
     var installed: Bool { manager.fileExists(atPath: daemon) }
     var enabled: Bool { (try? String(contentsOfFile: flag, encoding: .utf8)) == "1" }
 
     func applicationDidFinishLaunching(_ note: Notification) {
         menu.delegate = self
+        let powerRow = NSMenuItem()
+        powerRow.title = "Keep Awake"
+        header.sizingOptions = []
+        header.frame = NSRect(x: 0, y: 0, width: 248, height: 52)
+        header.autoresizingMask = [.width]
+        item.button?.imagePosition = .imageOnly
+        powerRow.view = header
+        menu.addItem(powerRow)
+
         let artwork = NSMenuItem()
-        let canvas = NSView(frame: NSRect(x: 0, y: 0, width: 180, height: 108))
+        let canvas = NSView(frame: NSRect(x: 0, y: 0, width: 248, height: 102))
         canvas.autoresizingMask = [.width]
         let laptop = NSImageView()
         laptop.image = NSImage(named: "Inactive")
         glow.image = NSImage(named: "Awake")
         glow.wantsLayer = true
         for image in [laptop, glow] {
-            image.frame = NSRect(x: 10, y: -31, width: 160, height: 160)
+            image.frame = NSRect(x: 41, y: -30, width: 166, height: 166)
             image.autoresizingMask = [.minXMargin, .maxXMargin, .minYMargin]
             image.imageScaling = .scaleProportionallyUpOrDown
             image.setAccessibilityElement(false)
@@ -212,25 +222,32 @@ class MenuApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         artwork.view = canvas
         menu.addItem(artwork)
-        batteryIcon.frame = NSRect(x: canvas.bounds.width - 36, y: canvas.bounds.height - 29.5,
-                                   width: 22, height: 20)
+        let batteryView = NSView(frame: NSRect(x: 0, y: 0, width: 248, height: 42))
+        batteryView.autoresizingMask = [.width]
+        let batteryIcon = NSImageView()
         batteryIcon.image = unpluggedIcon()
-        batteryIcon.autoresizingMask = [.minXMargin, .minYMargin]
+        batteryIcon.imageScaling = .scaleProportionallyDown
         batteryIcon.contentTintColor = .systemOrange
-        batteryIcon.toolTip = "On battery"
-        batteryIcon.setAccessibilityElement(true)
-        batteryIcon.setAccessibilityLabel("On battery")
-        batteryIcon.isHidden = true
-        canvas.addSubview(batteryIcon)
+        batteryIcon.setAccessibilityElement(false)
+        let batteryLabel = NSTextField(labelWithString: "Power adapter disconnected")
+        batteryLabel.font = .systemFont(ofSize: 11)
+        batteryLabel.textColor = .secondaryLabelColor
+        let batteryStatus = NSStackView(views: [batteryIcon, batteryLabel])
+        batteryStatus.orientation = .vertical
+        batteryStatus.alignment = .centerX
+        batteryStatus.spacing = 2
+        batteryStatus.translatesAutoresizingMaskIntoConstraints = false
+        batteryView.addSubview(batteryStatus)
+        NSLayoutConstraint.activate([
+            batteryIcon.widthAnchor.constraint(equalToConstant: 16),
+            batteryIcon.heightAnchor.constraint(equalToConstant: 15),
+            batteryStatus.centerXAnchor.constraint(equalTo: batteryView.centerXAnchor),
+            batteryStatus.centerYAnchor.constraint(equalTo: batteryView.centerYAnchor, constant: -5)
+        ])
+        batteryRow.isHidden = true
+        batteryRow.view = batteryView
+        menu.addItem(batteryRow)
 
-        let powerRow = NSMenuItem()
-        powerRow.title = "Keep Awake"
-        header.sizingOptions = []
-        header.frame = NSRect(x: 0, y: 0, width: 248, height: 50)
-        header.autoresizingMask = [.width]
-        item.button?.imagePosition = .imageOnly
-        powerRow.view = header
-        menu.addItem(powerRow)
         menu.addItem(.separator())
         let loginRow = NSMenuItem()
         loginRow.title = startup.title
@@ -257,7 +274,7 @@ class MenuApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func unpluggedIcon() -> NSImage? {
         guard let plug = NSImage(systemSymbolName: "powerplug.fill", accessibilityDescription: nil)?
             .withSymbolConfiguration(.init(pointSize: 15, weight: .medium)) else {
-            return NSImage(systemSymbolName: "cable.connector.slash", accessibilityDescription: "On battery")
+            return NSImage(systemSymbolName: "cable.connector.slash", accessibilityDescription: "Power adapter disconnected")
         }
         let icon = NSImage(size: NSSize(width: 22, height: 20), flipped: false) { rect in
             plug.draw(at: NSPoint(x: rect.midX - plug.size.width / 2, y: rect.midY - plug.size.height / 2),
@@ -393,7 +410,7 @@ class MenuApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
         updateGlow(active: state.active)
         if (startup.state == .on) != state.login { startup.state = state.login ? .on : .off }
         if lastState != state {
-            batteryIcon.isHidden = !state.onBattery
+            batteryRow.isHidden = !state.onBattery
             if lastState?.enabled != state.enabled {
                 motion.move(to: state.enabled ? 1 : 0, animated: menuOpen && lastState != nil)
             }
@@ -401,10 +418,10 @@ class MenuApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
             if item.button?.image == nil || (!state.pending && lastState?.active != state.active) {
                 item.button?.image = NSImage(systemSymbolName: state.active ? "bolt.fill" : "bolt", accessibilityDescription: "Plugged")
             }
-            item.button?.setAccessibilityLabel("Plugged — " + state.title + (state.onBattery ? " — On battery" : ""))
+            item.button?.setAccessibilityLabel("Plugged — " + state.title + (state.onBattery ? " — Power adapter disconnected" : ""))
             lastState = state
             remove.isHidden = !state.installed
-            item.button?.toolTip = "Plugged — " + state.title + (state.onBattery ? " — On battery" : "")
+            item.button?.toolTip = "Plugged — " + state.title + (state.onBattery ? " — Power adapter disconnected" : "")
         }
     }
 

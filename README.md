@@ -42,7 +42,7 @@ A filled lightning bolt in the menu bar means Keep Awake is active.
 
 - **On battery** — A crossed-out plug icon in the Plugged menu lets you know your MacBook is running on battery. You can leave Keep Awake on or switch it off to save power. Before packing your MacBook away, we recommend turning it off to limit heat buildup.
 - **Power helper** — Plugged installs a small helper that runs with administrator privileges and uses an undocumented macOS setting to prevent sleep with the lid closed.
-- **Uninstall** — Open the lid and choose **Uninstall Power Helper…** before deleting Plugged.
+- **Uninstall** — Choose Uninstall Power Helper… before deleting Plugged.
 
 Plugged is open source. If you’d like a quick sanity check before installing, you can ask your AI agent to review the entire codebase and explain what Plugged changes on your Mac.
 
